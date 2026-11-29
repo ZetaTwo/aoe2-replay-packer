@@ -2,7 +2,7 @@ import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { join as joinPath } from 'path'
 import { parse as parseYaml } from 'yaml'
-import { Dir } from 'fs'
+import { Dir, existsSync } from 'fs'
 import { readFile, opendir } from 'fs/promises'
 import type { SetFormat, Tournament } from './src/entities/tournament.ts'
 
@@ -15,12 +15,7 @@ const moduleId = 'virtual:tournaments-data'
 const resolvedModuleId = '\0' + moduleId
 
 async function getTournamentDirectories(): Promise<Dir> {
-  try {
-    const tournamentsDirectory = await opendir(tournamentsDirectoryPath)
-    await execFileAsync('git', ['-C', gitDirectory, 'pull'])
-    console.log('Using cached tournaments data')
-    return tournamentsDirectory
-  } catch {
+  if (!existsSync(tournamentsDirectoryPath)) {
     console.log('Downloading tournaments data')
     await execFileAsync('git', [
       'clone',
@@ -31,6 +26,14 @@ async function getTournamentDirectories(): Promise<Dir> {
     ])
     return await opendir(tournamentsDirectoryPath)
   }
+
+  try {
+    await execFileAsync('git', ['-C', gitDirectory, 'pull'])
+    console.log('Using updated tournaments data')
+  } catch (error) {
+    console.warn('Could not update tournaments data, using cached data:', (error as Error).message)
+  }
+  return await opendir(tournamentsDirectoryPath)
 }
 
 
