@@ -27,14 +27,38 @@ describe('MatchSetPicker', () => {
   it('emits the custom number of games', async () => {
     const wrapper = mountPicker()
     await radio(wrapper, 'bo-custom').setValue()
-    await wrapper.find('input[type="number"]').setValue('11')
+    const input = wrapper.find('input[type="number"]')
+    await input.setValue('11')
+    await input.trigger('blur')
     expect(wrapper.emitted('setGames')).toEqual([[9], [11]])
+  })
+
+  it('applies a typed number of games when Enter is pressed', async () => {
+    const wrapper = mountPicker()
+    await radio(wrapper, 'bo-custom').setValue()
+    const input = wrapper.find('input[type="number"]')
+    await input.setValue('11')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('setGames')).toEqual([[9], [11]])
+  })
+
+  it('waits until a typed number of games is finished', async () => {
+    const wrapper = mountPicker()
+    await radio(wrapper, 'bo-custom').setValue()
+    const input = wrapper.find('input[type="number"]')
+    await input.setValue('1')
+    await input.setValue('12')
+    expect(wrapper.emitted('setGames')).toEqual([[9]])
+    await input.trigger('blur')
+    expect(wrapper.emitted('setGames')).toEqual([[9], [12]])
   })
 
   it('only emits a custom number of games while custom is chosen', async () => {
     const wrapper = mountPicker()
     await radio(wrapper, 'bo3').setValue()
-    await wrapper.find('input[type="number"]').setValue('11')
+    const input = wrapper.find('input[type="number"]')
+    await input.setValue('11')
+    await input.trigger('blur')
     expect(wrapper.emitted('setGames')).toEqual([[3]])
   })
 
@@ -44,8 +68,10 @@ describe('MatchSetPicker', () => {
     const input = wrapper.find<HTMLInputElement>('input[type="number"]')
     await input.setValue('120')
     expect(input.element.value).toBe('99')
+    await input.trigger('blur')
     await input.setValue('-5')
     expect(input.element.value).toBe('1')
+    await input.trigger('blur')
     expect(wrapper.emitted('setGames')).toEqual([[9], [99], [1]])
   })
 
@@ -56,6 +82,7 @@ describe('MatchSetPicker', () => {
     await input.setValue('')
     expect(input.element.value).toBe('')
     await input.setValue('2')
+    await input.trigger('blur')
     expect(wrapper.emitted('setGames')).toEqual([[9], [2]])
   })
 
@@ -64,6 +91,7 @@ describe('MatchSetPicker', () => {
     await radio(wrapper, 'bo-custom').setValue()
     const input = wrapper.find<HTMLInputElement>('input[type="number"]')
     await input.setValue('4')
+    await input.trigger('blur')
     await input.setValue('')
     await input.trigger('blur')
     expect(input.element.value).toBe('4')

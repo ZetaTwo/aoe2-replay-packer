@@ -20,30 +20,33 @@ const lastValidCount = ref(customGameCount.value)
 const bestOf = ref<number | 'custom'>(props.gamesCount)
 const boPa = ref<MatchSetType | null>(null)
 
-// A blank field is mid-edit, so it is left alone until it loses focus
-function restoreBlankCount() {
+// A typed count is only applied once the field is left or Enter is pressed, since a partly
+// typed count would cut the game list down. A blank field gets the last count back.
+function applyCustomCount() {
   if (!Number.isFinite(customGameCount.value)) {
     customGameCount.value = lastValidCount.value
   }
+  if (bestOf.value == 'custom' && customGameCount.value != props.gamesCount) {
+    emit('setGames', customGameCount.value)
+  }
 }
 
-watch(customGameCount, async (newCount, oldCount) => {
-  if (newCount == oldCount || !Number.isFinite(newCount)) {
+function stepCustomCount(step: number) {
+  customGameCount.value += step
+  applyCustomCount()
+}
+
+watch(customGameCount, (newCount) => {
+  if (!Number.isFinite(newCount)) {
     return
   }
   if (newCount < MIN_GAMES) {
     customGameCount.value = MIN_GAMES
-    return
-  }
-  if (newCount > MAX_GAMES) {
+  } else if (newCount > MAX_GAMES) {
     customGameCount.value = MAX_GAMES
-    return
+  } else {
+    lastValidCount.value = newCount
   }
-  lastValidCount.value = newCount
-  if (bestOf.value != 'custom') {
-    return
-  }
-  emit('setGames', newCount)
 })
 
 watch(
@@ -128,7 +131,7 @@ watch(boPa, (newBoPa, oldBoPa) => {
               :class="$style.stepButton"
               aria-label="Fewer games"
               :disabled="customGameCount <= MIN_GAMES"
-              @click="customGameCount--"
+              @click="stepCustomCount(-1)"
             >
               −
             </button>
@@ -141,14 +144,15 @@ watch(boPa, (newBoPa, oldBoPa) => {
               :min="MIN_GAMES"
               :max="MAX_GAMES"
               maxlength="2"
-              @blur="restoreBlankCount"
+              @blur="applyCustomCount"
+              @keydown.enter="applyCustomCount"
             />
             <button
               type="button"
               :class="$style.stepButton"
               aria-label="More games"
               :disabled="customGameCount >= MAX_GAMES"
-              @click="customGameCount++"
+              @click="stepCustomCount(1)"
             >
               +
             </button>
