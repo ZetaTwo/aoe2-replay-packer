@@ -275,6 +275,17 @@ describe('Game.removeReplay', () => {
     expect(game.outcome).toBeNull()
   })
 
+  it('clears the winner shown only by the removed replay', () => {
+    const final = makeReplay(
+      makeRecording({ teams: [[{ ...ALICE, resigned: true }], [BOB]], timestamp: 2000 })
+    )
+    const game = makeGame(makeRecording({ timestamp: 1000 }))
+    game.addReplay(final)
+    expect(game.outcome?.side).toBe('right')
+    game.removeReplay(final.id)
+    expect(game.outcome).toBeNull()
+  })
+
   it('keeps a manually set outcome', () => {
     const game = makeGame(makeRecording({ timestamp: 1000 }), makeRecording({ timestamp: 2000 }))
     game.outcome = dummyWinner('right')

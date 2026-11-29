@@ -79,6 +79,8 @@ export type GameOutcome = GameWinner | null
 export class Game {
   replays: Replay[] = []
   outcome: GameOutcome
+  // The outcome the replays showed when it was last worked out
+  recordedOutcome: GameOutcome = null
   id: number
   date?: Date
   mapName?: string
@@ -111,14 +113,20 @@ export class Game {
     }
   }
 
+  // A winner set by hand is kept unless the replays show one
   setWinner() {
     const left_team = this.teams[0]
     const right_team = this.teams[this.teams.length - 1]
+    let recordedOutcome: GameOutcome = null
     if (left_team?.survivor && !right_team?.survivor) {
-      this.outcome = left_team.asGameWinner('left')
+      recordedOutcome = left_team.asGameWinner('left')
     } else if (right_team?.survivor && !left_team?.survivor) {
-      this.outcome = right_team.asGameWinner('right')
+      recordedOutcome = right_team.asGameWinner('right')
     }
+    if (recordedOutcome || this.outcome == this.recordedOutcome) {
+      this.outcome = recordedOutcome
+    }
+    this.recordedOutcome = recordedOutcome
   }
 
   isDummy() {
@@ -182,6 +190,7 @@ export class Game {
       this.teams = []
       this.duration = 0
       this.outcome = null
+      this.recordedOutcome = null
       return
     }
     this.updateFromLatestRecording()
