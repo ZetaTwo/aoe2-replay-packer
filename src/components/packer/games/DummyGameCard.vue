@@ -2,11 +2,15 @@
 import GameActions from './GameActions.vue'
 import type { Game } from '@/entities/game'
 
-const props = defineProps<{
-  index: number
-  numGames: number
-  game: Game
-}>()
+const props = withDefaults(
+  defineProps<{
+    index: number
+    numGames: number
+    game: Game
+    canRemove?: boolean
+  }>(),
+  { canRemove: true }
+)
 
 const emit = defineEmits<{
   remove: []
@@ -14,7 +18,12 @@ const emit = defineEmits<{
 </script>
 <template>
   <div>
-    <GameActions :class="$style.actions" :show-clear="false" @remove="emit('remove')" />
+    <GameActions
+      :class="$style.actions"
+      :show-clear="false"
+      :show-remove="props.canRemove"
+      @remove="emit('remove')"
+    />
     <h3 :class="$style.title">Game {{ props.index + 1 }}</h3>
     <h4 :class="$style.subtitle">Placeholder game</h4>
     <p :class="$style.muted">

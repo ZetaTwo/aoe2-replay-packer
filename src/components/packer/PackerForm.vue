@@ -230,7 +230,7 @@ function updateMeta(newErrors: ReplayErrors, newMeta: ReplayMetadata) {
     />
   </MatchInfoForm>
 
-  <GameList :show-results="showResults">
+  <GameList :show-results="showResults" :set-length="expectedGamesCount">
     <ToggleButton
       v-model="showResults"
       :class="$style.alignStart"

@@ -14,9 +14,12 @@ const matchCD = () => playedGame(CAROL, DAVE)
 
 const ids = (games: Game[]) => games.map((game) => game.id)
 
-function mountList() {
-  return mount(GameList, { global: { stubs: { teleport: true } } })
+function mountList(setLength = 0) {
+  return mount(GameList, { props: { setLength }, global: { stubs: { teleport: true } } })
 }
+
+const removeButtons = (wrapper: ReturnType<typeof mountList>) =>
+  wrapper.findAll('[title="Remove game"]')
 
 describe('GameList', () => {
   beforeEach(() => {
@@ -43,6 +46,22 @@ describe('GameList', () => {
     const wrapper = mountList()
     await wrapper.findAllComponents(GameCard)[0]!.find('[title="Remove game"]').trigger('click')
     expect(ids(store.games)).toEqual([cd.id])
+  })
+
+  it('hides removing games while there are no more games than the set length', () => {
+    useGamesStore().games = [matchAB(), new Game()]
+    expect(removeButtons(mountList(2))).toHaveLength(0)
+  })
+
+  it('removes a placeholder left over from more games than the set length', async () => {
+    const store = useGamesStore()
+    const [ab, cd] = [matchAB(), matchCD()]
+    store.games = [ab, cd, new Game()]
+    const wrapper = mountList(2)
+    expect(removeButtons(wrapper)).toHaveLength(3)
+    await removeButtons(wrapper)[2]!.trigger('click')
+    expect(ids(store.games)).toEqual([ab.id, cd.id])
+    expect(removeButtons(wrapper)).toHaveLength(0)
   })
 
   it('clears a game', async () => {

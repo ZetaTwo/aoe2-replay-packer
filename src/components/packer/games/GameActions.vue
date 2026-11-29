@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import BaseIconButton from '@/components/common/BaseIconButton.vue'
 
-const { showClear = true } = defineProps<{
+const { showClear = true, showRemove = true } = defineProps<{
   showClear?: boolean
+  showRemove?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -27,7 +28,7 @@ const emit = defineEmits<{
       </svg>
       <span :class="$style.label">Clear info</span>
     </BaseIconButton>
-    <BaseIconButton title="Remove game" @click="emit('remove')">
+    <BaseIconButton v-if="showRemove" title="Remove game" @click="emit('remove')">
       <svg
         :class="[$style.icon, $style.danger]"
         aria-hidden="true"

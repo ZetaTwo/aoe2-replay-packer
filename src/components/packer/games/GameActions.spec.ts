@@ -16,4 +16,10 @@ describe('GameActions', () => {
     expect(wrapper.find('[title="Clear info"]').exists()).toBe(false)
     expect(wrapper.find('[title="Remove game"]').exists()).toBe(true)
   })
+
+  it('can hide the remove button', () => {
+    const wrapper = mount(GameActions, { props: { showRemove: false } })
+    expect(wrapper.find('[title="Clear info"]').exists()).toBe(true)
+    expect(wrapper.find('[title="Remove game"]').exists()).toBe(false)
+  })
 })

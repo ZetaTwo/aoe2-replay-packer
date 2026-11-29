@@ -14,12 +14,16 @@ import MoveReplayButton from './MoveReplayButton.vue'
 import MoveReplayModal from './MoveReplayModal.vue'
 import RelativeDate from '@/components/common/RelativeDate.vue'
 
-const props = defineProps<{
-  index: number
-  numGames: number
-  game: Game
-  showResults: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    index: number
+    numGames: number
+    game: Game
+    showResults: boolean
+    canRemove?: boolean
+  }>(),
+  { canRemove: true }
+)
 
 const emit = defineEmits<{
   setOutcome: [outcome: GameOutcome]
@@ -57,7 +61,12 @@ function moveGameReplay(replayId: number, targetGame: number) {
       :bottom="props.index + 1 == props.numGames"
       @move="(direction: 'up' | 'down') => emit('move', direction)"
     />
-    <GameActions :class="$style.actions" @clear="emit('clear')" @remove="emit('remove')" />
+    <GameActions
+      :class="$style.actions"
+      :show-remove="props.canRemove"
+      @clear="emit('clear')"
+      @remove="emit('remove')"
+    />
     <h3 :class="$style.title">Game {{ props.index + 1 }}</h3>
     <h4 v-if="props.game.isUnparseable()" :class="[$style.subtitle, $style.warning]">
       Unparseable game
