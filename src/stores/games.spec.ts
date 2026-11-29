@@ -256,11 +256,23 @@ describe('games store', () => {
     })
 
     it('clears the skipped files', async () => {
+      extractMock.mockResolvedValue([])
       const store = useGamesStore()
       await store.addRec(recFile())
       await store.addRec(recFile())
-      store.clearSkippedDuplicates()
+      await store.expandArchive(new File(['txt'], 'notes.txt'))
+      store.clearSkippedFiles()
       expect(store.skippedDuplicates).toEqual([])
+      expect(store.filesWithoutRecordings).toEqual([])
+    })
+
+    it('lists files it found no recordings in', async () => {
+      extractMock.mockRejectedValueOnce(new Error('Unrecognized archive format'))
+      extractMock.mockResolvedValueOnce([])
+      const store = useGamesStore()
+      await store.expandArchive(new File(['txt'], 'notes.txt'))
+      await store.expandArchive(new File(['zip'], 'empty.zip'))
+      expect(store.filesWithoutRecordings).toEqual(['notes.txt', 'empty.zip'])
     })
   })
 })

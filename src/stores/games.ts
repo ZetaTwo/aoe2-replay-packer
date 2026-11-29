@@ -8,6 +8,8 @@ import { sha256 } from '@/lib/hash'
 export const useGamesStore = defineStore('games', () => {
   const games: Ref<Game[]> = ref([new Game(), new Game(), new Game()])
   const skippedDuplicates: Ref<string[]> = ref([])
+  // Dropped files that are not recordings and have none in them, e.g. a corrupt zip
+  const filesWithoutRecordings: Ref<string[]> = ref([])
 
   async function addRec(file: File) {
     const contents = await file.arrayBuffer()
@@ -34,8 +36,9 @@ export const useGamesStore = defineStore('games', () => {
     addGame(new Game([replay]))
   }
 
-  function clearSkippedDuplicates() {
+  function clearSkippedFiles() {
     skippedDuplicates.value = []
+    filesWithoutRecordings.value = []
   }
 
   function parseRec(file: File, contents: ArrayBuffer): SavegameSummary | DummyReplay {
@@ -117,7 +120,13 @@ export const useGamesStore = defineStore('games', () => {
   }
 
   async function expandArchive(file: File) {
-    const recFiles = await extractRecordings(file)
+    const recFiles = await extractRecordings(file).catch((error) => {
+      console.error('Failed to extract', file.name, error)
+      return []
+    })
+    if (recFiles.length == 0) {
+      filesWithoutRecordings.value = [...filesWithoutRecordings.value, file.name]
+    }
     await Promise.all(recFiles.map((rec) => addRec(rec)))
   }
 
@@ -127,7 +136,8 @@ export const useGamesStore = defineStore('games', () => {
     addRec,
     games,
     skippedDuplicates,
-    clearSkippedDuplicates,
+    filesWithoutRecordings,
+    clearSkippedFiles,
     hasGames,
     clearGame,
     removeGame,

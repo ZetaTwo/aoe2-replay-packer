@@ -2,6 +2,7 @@
 import { useSpoilerStore } from '@/stores/spoiler'
 import BaseDropzone from '@/components/common/BaseDropzone.vue'
 import { isRecording } from '@/lib/files'
+import BaseAlert from '@/components/common/BaseAlert.vue'
 
 const spoilerStore = useSpoilerStore()
 
@@ -22,4 +23,7 @@ function onFiles(files: File[]) {
     description="One or multiple aoe2record savegames or a zip file containing them"
     @files="onFiles"
   />
+  <BaseAlert v-if="spoilerStore.filesWithoutRecordings.length > 0">
+    WARNING: Found no recordings in: {{ spoilerStore.filesWithoutRecordings.join(', ') }}
+  </BaseAlert>
 </template>

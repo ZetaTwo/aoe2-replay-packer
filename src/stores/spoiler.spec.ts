@@ -30,4 +30,13 @@ describe('spoiler store', () => {
     expect(extractMock).toHaveBeenCalledWith(archive)
     expect(store.recordings.map((file) => file.name)).toEqual(['a.aoe2record', 'b.aoe2record'])
   })
+
+  it('lists files it found no recordings in until cleared', async () => {
+    extractMock.mockRejectedValueOnce(new Error('Unrecognized archive format'))
+    const store = useSpoilerStore()
+    await store.expandArchive(new File(['txt'], 'notes.txt'))
+    expect(store.filesWithoutRecordings).toEqual(['notes.txt'])
+    await store.clearRecordings()
+    expect(store.filesWithoutRecordings).toEqual([])
+  })
 })
