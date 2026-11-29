@@ -39,13 +39,20 @@ describe('GameList', () => {
     expect(wrapper.text()).toContain('Placeholder game')
   })
 
-  it('removes a game', async () => {
+  it('removes a game past the set length', async () => {
     const store = useGamesStore()
     const [ab, cd] = [matchAB(), matchCD()]
     store.games = [ab, cd]
-    const wrapper = mountList()
-    await wrapper.findAllComponents(GameCard)[0]!.find('[title="Remove game"]').trigger('click')
-    expect(ids(store.games)).toEqual([cd.id])
+    const wrapper = mountList(1)
+    const cards = wrapper.findAllComponents(GameCard)
+    expect(cards[0]!.find('[title="Remove game"]').exists()).toBe(false)
+    await cards[1]!.find('[title="Remove game"]').trigger('click')
+    expect(ids(store.games)).toEqual([ab.id])
+  })
+
+  it('hides removing games before the set length is known', () => {
+    useGamesStore().games = [new Game(), new Game(), new Game()]
+    expect(removeButtons(mountList(0))).toHaveLength(0)
   })
 
   it('hides removing games while there are no more games than the set length', () => {
@@ -56,10 +63,11 @@ describe('GameList', () => {
   it('removes a placeholder left over from more games than the set length', async () => {
     const store = useGamesStore()
     const [ab, cd] = [matchAB(), matchCD()]
-    store.games = [ab, cd, new Game()]
+    const placeholder = new Game()
+    store.games = [ab, placeholder, cd]
     const wrapper = mountList(2)
-    expect(removeButtons(wrapper)).toHaveLength(3)
-    await removeButtons(wrapper)[2]!.trigger('click')
+    expect(removeButtons(wrapper)).toHaveLength(2)
+    await removeButtons(wrapper)[0]!.trigger('click')
     expect(ids(store.games)).toEqual([ab.id, cd.id])
     expect(removeButtons(wrapper)).toHaveLength(0)
   })

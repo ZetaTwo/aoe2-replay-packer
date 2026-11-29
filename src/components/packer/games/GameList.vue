@@ -2,8 +2,7 @@
 import DummyGameCard from './DummyGameCard.vue'
 import GameCard from './GameCard.vue'
 import { useGamesStore } from '@/stores/games'
-import type { GameOutcome } from '@/entities/game'
-import { computed } from 'vue'
+import type { Game, GameOutcome } from '@/entities/game'
 
 const gamesStore = useGamesStore()
 
@@ -12,8 +11,10 @@ const { showResults = true, setLength = 0 } = defineProps<{
   setLength?: number
 }>()
 
-// Games are only removed to get back down to the set length, e.g. after merging a restored game
-const canRemove = computed(() => gamesStore.games.length > setLength)
+// Games are only removed to get back down to a known set length, e.g. after merging a restored
+// game, and only placeholders or the games past the set length
+const canRemove = (game: Game, index: number) =>
+  setLength > 0 && gamesStore.games.length > setLength && (game.isDummy() || index >= setLength)
 </script>
 <template>
   <div :class="$style.list">
@@ -29,7 +30,7 @@ const canRemove = computed(() => gamesStore.games.length > setLength)
       :index="index"
       :num-games="gamesStore.realGamesCount"
       :show-results="showResults"
-      :can-remove="canRemove"
+      :can-remove="canRemove(game, index)"
       @set-outcome="(outcome: GameOutcome) => (game.outcome = outcome)"
       @move="(direction: 'up' | 'down') => gamesStore.moveGame(index, direction == 'up' ? -1 : 1)"
       @clear="gamesStore.clearGame(index)"
