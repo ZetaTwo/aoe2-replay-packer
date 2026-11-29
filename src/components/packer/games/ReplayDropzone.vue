@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useGamesStore } from '@/stores/games'
 import BaseDropzone from '@/components/common/BaseDropzone.vue'
+import { isRecording } from '@/lib/files'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 
 const gamesStore = useGamesStore()
@@ -8,7 +9,7 @@ const gamesStore = useGamesStore()
 function onFiles(files: File[]) {
   gamesStore.clearSkippedDuplicates()
   for (const file of files) {
-    if (file.name.endsWith('.aoe2record')) {
+    if (isRecording(file.name)) {
       gamesStore.addRec(file)
     } else {
       gamesStore.expandArchive(file)

@@ -1,14 +1,14 @@
 import { commonPrefix } from '@/lib/strings'
 import { padBlob } from '@/lib/zip'
+import { isRecording, RECORDING_EXTENSION } from '@/lib/files'
 
-const RECORD_EXTENSION = '.aoe2record'
 const TARGET_SIZE = Math.round(1024 * 1024 * 9.75)
 
 export function paddedRecordName(name: string) {
-  const baseName = name.endsWith(RECORD_EXTENSION)
-    ? name.substring(0, name.length - RECORD_EXTENSION.length)
+  const baseName = isRecording(name)
+    ? name.substring(0, name.length - RECORDING_EXTENSION.length)
     : name
-  return `${baseName}_padded${RECORD_EXTENSION}`
+  return `${baseName}_padded${RECORDING_EXTENSION}`
 }
 
 export function paddedSize(recordings: Blob[]) {

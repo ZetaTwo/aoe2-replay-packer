@@ -1,3 +1,10 @@
+export const RECORDING_EXTENSION = '.aoe2record'
+
+// Extensions can be in any case, e.g. GAME.AOE2RECORD
+export function isRecording(name: string) {
+  return name.toLowerCase().endsWith(RECORDING_EXTENSION)
+}
+
 // All files in the dropped entries, including those in (nested) folders
 export async function filesFromEntries(entries: FileSystemEntry[]): Promise<File[]> {
   const files = await Promise.all(entries.map(readEntry))

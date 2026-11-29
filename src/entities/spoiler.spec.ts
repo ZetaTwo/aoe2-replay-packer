@@ -8,6 +8,10 @@ describe('paddedRecordName', () => {
     expect(paddedRecordName('Alice_vs_Bob_G1.aoe2record')).toBe('Alice_vs_Bob_G1_padded.aoe2record')
   })
 
+  it('replaces an upper case extension', () => {
+    expect(paddedRecordName('GAME.AOE2RECORD')).toBe('GAME_padded.aoe2record')
+  })
+
   it('adds the extension when it is missing', () => {
     expect(paddedRecordName('game')).toBe('game_padded.aoe2record')
   })

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { filesFromEntries } from './files'
+import { filesFromEntries, isRecording } from './files'
 
 function fileEntry(name: string): FileSystemEntry {
   return {
@@ -41,5 +41,16 @@ describe('filesFromEntries', () => {
 
   it('returns nothing for an empty folder', async () => {
     expect(await filesFromEntries([folderEntry()])).toEqual([])
+  })
+})
+
+describe('isRecording', () => {
+  it('matches the recording extension in any case', () => {
+    expect(isRecording('game.aoe2record')).toBe(true)
+    expect(isRecording('GAME.AOE2RECORD')).toBe(true)
+  })
+
+  it('does not match other files', () => {
+    expect(isRecording('games.zip')).toBe(false)
   })
 })
