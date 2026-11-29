@@ -364,31 +364,38 @@ describe('fetchAoe2CmApi', () => {
 
   it('fetches a draft', async () => {
     const fetchMock = stubFetch({ ok: true, json: async () => mapDraftJson })
-    expect(await fetchAoe2CmApi.getDraft('zxvoQ')).toEqual(mapDraftJson)
+    expect(await fetchAoe2CmApi.getDraft('zxvoQ')).toEqual({ ok: true, value: mapDraftJson })
     expect(fetchMock).toHaveBeenCalledWith('https://aoe2cm.net/api/draft/zxvoQ')
   })
 
-  it('returns null for a missing draft', async () => {
-    stubFetch({ ok: false })
-    expect(await fetchAoe2CmApi.getDraft('nope')).toBeNull()
+  it('reports a missing draft as not found', async () => {
+    stubFetch({ ok: false, status: 404 })
+    expect(await fetchAoe2CmApi.getDraft('nope')).toEqual({ ok: false, error: 'not-found' })
   })
 
-  it('returns null when aoe2cm.net cannot be reached', async () => {
+  it('reports a server error as unavailable', async () => {
+    stubFetch({ ok: false, status: 502 })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await fetchAoe2CmApi.getDraft('zxvoQ')).toEqual({ ok: false, error: 'unavailable' })
+  })
+
+  it('reports aoe2cm.net as unavailable when it cannot be reached', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(await fetchAoe2CmApi.getDraft('zxvoQ')).toBeNull()
-    expect(await fetchAoe2CmApi.getPresetDrafts('qrZfn')).toBeNull()
+    const unavailable = { ok: false, error: 'unavailable' }
+    expect(await fetchAoe2CmApi.getDraft('zxvoQ')).toEqual(unavailable)
+    expect(await fetchAoe2CmApi.getPresetDrafts('qrZfn')).toEqual(unavailable)
   })
 
   it('fetches the drafts of a preset', async () => {
     const drafts = [{ draftId: 'd1', ts: 1, host: 'Host', guest: 'Guest' }]
     const fetchMock = stubFetch({ ok: true, json: async () => drafts })
-    expect(await fetchAoe2CmApi.getPresetDrafts('qrZfn')).toEqual(drafts)
+    expect(await fetchAoe2CmApi.getPresetDrafts('qrZfn')).toEqual({ ok: true, value: drafts })
     expect(fetchMock).toHaveBeenCalledWith('https://aoe2cm.net/api/preset/qrZfn/drafts')
   })
 
-  it('returns null for a missing preset', async () => {
-    stubFetch({ ok: false })
-    expect(await fetchAoe2CmApi.getPresetDrafts('nope')).toBeNull()
+  it('reports a missing preset as not found', async () => {
+    stubFetch({ ok: false, status: 404 })
+    expect(await fetchAoe2CmApi.getPresetDrafts('nope')).toEqual({ ok: false, error: 'not-found' })
   })
 })

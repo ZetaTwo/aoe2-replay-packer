@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import MatchInfoForm from './MatchInfoForm.vue'
-import type { Aoe2CmApi, Aoe2CmDraft } from '@/entities/aoe2cm'
+import type { Aoe2CmApi, Aoe2CmDraft, FetchResult } from '@/entities/aoe2cm'
 import type { DraftErrors, Drafts } from '@/entities/gamemeta'
 import { aoe2cmApiKey } from '@/stores/keys'
 import mapDraftJson from '@/entities/__tests__/fixtures/map-draft.json'
@@ -14,8 +14,11 @@ const drafts: Record<string, Aoe2CmDraft> = {
 
 function fakeApi(): Aoe2CmApi {
   return {
-    getDraft: vi.fn(async (draftId: string) => drafts[draftId] ?? null),
-    getPresetDrafts: vi.fn(async () => null)
+    getDraft: vi.fn(async (draftId: string): Promise<FetchResult<Aoe2CmDraft>> => {
+      const draft = drafts[draftId]
+      return draft ? { ok: true, value: draft } : { ok: false, error: 'not-found' }
+    }),
+    getPresetDrafts: vi.fn(async () => ({ ok: false, error: 'not-found' }) as const)
   }
 }
 
@@ -96,14 +99,14 @@ describe('MatchInfoForm', () => {
 
     it('ignores a draft that arrives after a newer one', async () => {
       const api = fakeApi()
-      let resolveSlow: (draft: Aoe2CmDraft) => void = () => {}
+      let resolveSlow: (result: FetchResult<Aoe2CmDraft>) => void = () => {}
       vi.mocked(api.getDraft).mockImplementationOnce(
         () => new Promise((resolve) => (resolveSlow = resolve))
       )
       const wrapper = mountForm(api)
       await enterDraft(wrapper, 'mapDraft', 'slow')
       await enterDraft(wrapper, 'mapDraft', 'zxvoQ')
-      resolveSlow({ ...drafts.zxvoQ!, nameHost: 'Stale' })
+      resolveSlow({ ok: true, value: { ...drafts.zxvoQ!, nameHost: 'Stale' } })
       await flushPromises()
       expect(lastMeta(wrapper)[1].maps?.draft).toBe('zxvoQ')
       expect(wrapper.text()).not.toContain('Stale')
@@ -114,6 +117,30 @@ describe('MatchInfoForm', () => {
       await enterDraft(wrapper, 'mapDraft', 'nope')
       expect(lastMeta(wrapper)[0].maps).toBe('Map draft not found, ID/URL invalid')
       expect(wrapper.text()).toContain('Map draft not found, ID/URL invalid')
+    })
+
+    it('shows an error and retries when aoe2cm.net is unavailable', async () => {
+      const api = fakeApi()
+      vi.mocked(api.getDraft).mockResolvedValueOnce({ ok: false, error: 'unavailable' })
+      const wrapper = mountForm(api)
+      await enterDraft(wrapper, 'mapDraft', 'zxvoQ')
+      expect(wrapper.text()).toContain('Could not load the map draft, aoe2cm.net is unavailable')
+
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() == 'Retry')!
+        .trigger('click')
+      await vi.advanceTimersByTimeAsync(300)
+      await flushPromises()
+      expect(api.getDraft).toHaveBeenCalledTimes(2)
+      expect(lastMeta(wrapper)[1].maps?.draft).toBe('zxvoQ')
+      expect(wrapper.text()).not.toContain('Retry')
+    })
+
+    it('does not offer retrying an unknown draft', async () => {
+      const wrapper = mountForm(fakeApi())
+      await enterDraft(wrapper, 'mapDraft', 'nope')
+      expect(wrapper.text()).not.toContain('Retry')
     })
 
     it('shows an error for a civ draft', async () => {

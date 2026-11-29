@@ -2,6 +2,7 @@
 import { inject, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import {
+  draftFetchErrorMessage,
   extractDraftId,
   fetchAoe2CmApi,
   mapImageUrl,
@@ -12,6 +13,7 @@ import type { DraftErrors, Drafts } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 import debounce from 'lodash.debounce'
 import CivIcon from '@/components/common/CivIcon.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { aoe2cmApiKey } from '@/stores/keys'
 
 const props = defineProps<{
@@ -33,12 +35,15 @@ const emit = defineEmits<{
 const meta: Ref<Drafts> = ref({ maps: null, civs: null })
 
 const errors: Ref<DraftErrors> = ref({ maps: null, civs: null })
+// Loading a draft can be retried when aoe2cm.net was unavailable
+const retryable = ref({ maps: false, civs: false })
 
 const aoe2cmApi = inject(aoe2cmApiKey, fetchAoe2CmApi)
 
 const debouncedFetchMaps = debounce(async () => {
   meta.value.maps = null
   errors.value.maps = null
+  retryable.value.maps = false
   const draftId = extractDraftId(mapsDraftURI.value)
 
   if (draftId.length <= 0) {
@@ -46,17 +51,18 @@ const debouncedFetchMaps = debounce(async () => {
     return
   }
 
-  const draft = await aoe2cmApi.getDraft(draftId)
+  const response = await aoe2cmApi.getDraft(draftId)
   // A newer draft was entered while this one was loading
   if (extractDraftId(mapsDraftURI.value) != draftId) {
     return
   }
-  if (!draft) {
-    errors.value.maps = `Map draft not found, ID/URL invalid`
+  if (!response.ok) {
+    errors.value.maps = draftFetchErrorMessage('Map', response.error)
+    retryable.value.maps = response.error == 'unavailable'
     emit('updateMeta', errors.value, meta.value)
     return
   }
-  const result = parseMapDraft(draftId, draft, props.mapPresets)
+  const result = parseMapDraft(draftId, response.value, props.mapPresets)
   if (!result.ok) {
     errors.value.maps = result.error
     emit('updateMeta', errors.value, meta.value)
@@ -70,6 +76,7 @@ const debouncedFetchMaps = debounce(async () => {
 const debouncedFetchCivs = debounce(async () => {
   meta.value.civs = null
   errors.value.civs = null
+  retryable.value.civs = false
 
   const draftId = extractDraftId(civDraftURI.value)
   if (draftId.length <= 0) {
@@ -77,17 +84,18 @@ const debouncedFetchCivs = debounce(async () => {
     return
   }
 
-  const draft = await aoe2cmApi.getDraft(draftId)
+  const response = await aoe2cmApi.getDraft(draftId)
   if (extractDraftId(civDraftURI.value) != draftId) {
     return
   }
-  if (!draft) {
-    errors.value.civs = `Civ draft not found, ID/URL invalid`
+  if (!response.ok) {
+    errors.value.civs = draftFetchErrorMessage('Civ', response.error)
+    retryable.value.civs = response.error == 'unavailable'
     emit('updateMeta', errors.value, meta.value)
     return
   }
 
-  const result = parseCivDraft(draftId, draft, props.civPresets)
+  const result = parseCivDraft(draftId, response.value, props.civPresets)
   if (!result.ok) {
     errors.value.civs = result.error
     emit('updateMeta', errors.value, meta.value)
@@ -156,7 +164,10 @@ watch(meta, () => {
             type="text"
             placeholder="e.g. XZedf"
           />
-          <p v-if="errors.maps" :class="$style.error">{{ errors.maps }}</p>
+          <p v-if="errors.maps" :class="$style.error">
+            {{ errors.maps }}
+            <BaseButton v-if="retryable.maps" @click="debouncedFetchMaps">Retry</BaseButton>
+          </p>
           <div v-if="meta.maps" :class="$style.draftPicks">
             <p :class="$style.center">{{ meta.maps.host }} vs {{ meta.maps.guest }}</p>
             <ul :class="$style.mapList">
@@ -188,7 +199,10 @@ watch(meta, () => {
             type="text"
             placeholder="e.g. vbvIP"
           />
-          <p v-if="errors.civs" :class="$style.error">{{ errors.civs }}</p>
+          <p v-if="errors.civs" :class="$style.error">
+            {{ errors.civs }}
+            <BaseButton v-if="retryable.civs" @click="debouncedFetchCivs">Retry</BaseButton>
+          </p>
           <div v-if="meta.civs" :class="$style.draftPicks">
             <p>{{ meta.civs.host }} vs {{ meta.civs.guest }}</p>
             <ul :class="$style.civList">

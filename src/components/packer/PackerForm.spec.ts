@@ -20,8 +20,8 @@ vi.mock('aoe2rec-js', () => ({ parse_rec_summary: vi.fn() }))
 
 // The map draft fixture is hosted by Benanji against Wean Dinchester
 const api: Aoe2CmApi = {
-  getDraft: async () => mapDraftJson as unknown as Aoe2CmDraft,
-  getPresetDrafts: async () => null
+  getDraft: async () => ({ ok: true, value: mapDraftJson as unknown as Aoe2CmDraft }),
+  getPresetDrafts: async () => ({ ok: false, error: 'not-found' })
 }
 
 function mountForm() {

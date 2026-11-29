@@ -6,11 +6,15 @@ import type { Aoe2CmApi, Aoe2CmPresetDraft } from '@/entities/aoe2cm'
 import { aoe2cmApiKey } from '@/stores/keys'
 
 const HOUR = 60 * 60 * 1000
+const notFound = { ok: false, error: 'not-found' } as const
 
 function fakeApi(presetDrafts: Record<string, Aoe2CmPresetDraft[]>): Aoe2CmApi {
   return {
-    getDraft: vi.fn(async () => null),
-    getPresetDrafts: vi.fn(async (presetId: string) => presetDrafts[presetId] ?? null)
+    getDraft: vi.fn(async () => notFound),
+    getPresetDrafts: vi.fn(async (presetId: string) => {
+      const drafts = presetDrafts[presetId]
+      return drafts ? { ok: true as const, value: drafts } : notFound
+    })
   }
 }
 
@@ -76,6 +80,22 @@ describe('RecentDrafts', () => {
     const wrapper = await mountDrafts(fakeApi({}))
     expect(wrapper.find('li').exists()).toBe(false)
     expect(wrapper.text()).toContain('No recent drafts found for the selected presets')
+  })
+
+  it('shows the drafts it could load when aoe2cm.net is unavailable', async () => {
+    const api = fakeApi({ civs: [presetDraft('c1', HOUR)] })
+    vi.mocked(api.getPresetDrafts).mockResolvedValueOnce({ ok: false, error: 'unavailable' })
+    const wrapper = await mountDrafts(api)
+    expect(rows(wrapper)).toHaveLength(1)
+    expect(wrapper.text()).toContain('Could not load all the recent drafts')
+  })
+
+  it('shows an error instead of no drafts when aoe2cm.net is unavailable', async () => {
+    const api = fakeApi({})
+    vi.mocked(api.getPresetDrafts).mockResolvedValue({ ok: false, error: 'unavailable' })
+    const wrapper = await mountDrafts(api)
+    expect(wrapper.text()).toContain('Could not load the recent drafts, aoe2cm.net is unavailable')
+    expect(wrapper.text()).not.toContain('No recent drafts found')
   })
 
   it('selects a map draft', async () => {

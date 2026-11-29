@@ -78,7 +78,11 @@ export type Aoe2CmDraft = {
   events: Aoe2CmEvent[]
 }
 
-export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string }
+export type Result<T, E> = { ok: true; value: T } | { ok: false; error: E }
+export type ParseResult<T> = Result<T, string>
+// Unknown IDs are not found, anything else that goes wrong means aoe2cm.net is unavailable
+export type FetchError = 'not-found' | 'unavailable'
+export type FetchResult<T> = Result<T, FetchError>
 
 // Older API responses have the pool contents directly on the preset
 export function getPresetPool(preset: Aoe2CmPreset) {
@@ -286,21 +290,31 @@ export function mapImageUrl(imageUri: string | null) {
 }
 
 export interface Aoe2CmApi {
-  getDraft(draftId: string): Promise<Aoe2CmDraft | null>
-  getPresetDrafts(presetId: string): Promise<Aoe2CmPresetDraft[] | null>
+  getDraft(draftId: string): Promise<FetchResult<Aoe2CmDraft>>
+  getPresetDrafts(presetId: string): Promise<FetchResult<Aoe2CmPresetDraft[]>>
 }
 
-async function fetchJson<T>(url: string): Promise<T | null> {
+async function fetchJson<T>(url: string): Promise<FetchResult<T>> {
   try {
     const response = await fetch(url)
-    if (!response.ok) {
-      return null
+    if (response.status == 404) {
+      return { ok: false, error: 'not-found' }
     }
-    return (await response.json()) as T
+    if (!response.ok) {
+      console.error(`Failed to fetch ${url}: ${response.status}`)
+      return { ok: false, error: 'unavailable' }
+    }
+    return { ok: true, value: (await response.json()) as T }
   } catch (error) {
     console.error(`Failed to fetch ${url}`, error)
-    return null
+    return { ok: false, error: 'unavailable' }
   }
+}
+
+export function draftFetchErrorMessage(kind: 'Map' | 'Civ', error: FetchError) {
+  return error == 'not-found'
+    ? `${kind} draft not found, ID/URL invalid`
+    : `Could not load the ${kind.toLowerCase()} draft, aoe2cm.net is unavailable`
 }
 
 export const fetchAoe2CmApi: Aoe2CmApi = {

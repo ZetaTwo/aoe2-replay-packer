@@ -31,12 +31,19 @@ const currentCivDraftId = computed(() => extractDraftId(civDraftURI.value))
 
 const aoe2cmApi = inject(aoe2cmApiKey, fetchAoe2CmApi)
 
+const presetDrafts = await pMap(
+  presets.value,
+  async (presetId) => ({ presetId, response: await aoe2cmApi.getPresetDrafts(presetId) }),
+  { concurrency: MAX_CONCURRENT_API_REQUESTS }
+)
+const unavailable = presetDrafts.some(
+  ({ response }) => !response.ok && response.error == 'unavailable'
+)
 const recentDrafts = getRecentDrafts(
-  await pMap(
-    presets.value,
-    async (presetId) => ({ presetId, drafts: (await aoe2cmApi.getPresetDrafts(presetId)) ?? [] }),
-    { concurrency: MAX_CONCURRENT_API_REQUESTS }
-  ),
+  presetDrafts.map(({ presetId, response }) => ({
+    presetId,
+    drafts: response.ok ? response.value : []
+  })),
   Date.now() - MAX_DRAFT_AGE_SECONDS * 1000,
   MAX_DRAFT_ITEMS
 )
@@ -86,7 +93,13 @@ function selectDraft(draft: Aoe2CmRecentDraft) {
         </button>
       </li>
     </ul>
-    <p v-else :class="$style.empty">No recent drafts found for the selected presets</p>
+    <p v-if="unavailable" :class="$style.empty">
+      Could not load {{ recentDrafts.length > 0 ? 'all ' : '' }}the recent drafts, aoe2cm.net is
+      unavailable. Reload the page to try again.
+    </p>
+    <p v-else-if="recentDrafts.length == 0" :class="$style.empty">
+      No recent drafts found for the selected presets
+    </p>
   </div>
 </template>
 
