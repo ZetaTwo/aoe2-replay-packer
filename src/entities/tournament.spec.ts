@@ -33,6 +33,10 @@ describe('getPresets', () => {
     ])
   })
 
+  it('ignores an empty presets parameter', () => {
+    expect(getPresets(new URLSearchParams('civpresets=&mappresets=m1,'))).toEqual([null, ['m1']])
+  })
+
   it('adds the presets of the tournament', () => {
     expect(getPresets(new URLSearchParams('mappresets=m1'), tournament)).toEqual([
       ['civs3'],
