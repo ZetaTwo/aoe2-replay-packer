@@ -28,6 +28,7 @@ const games = computed<number[]>(() =>
 const replayInfo = computed<Game>(() => new Game([props.replay]))
 
 const titleId = useId()
+const selectId = useId()
 const dialogRef = ref<HTMLElement | null>(null)
 let previouslyFocused: HTMLElement | null = null
 
@@ -105,8 +106,8 @@ function onKeydown(event: KeyboardEvent) {
               </p>
             </div>
             <div>
-              <label for="game" :class="$style.label">Move to</label>
-              <select id="game" v-model="targetGame" :class="$style.select">
+              <label :for="selectId" :class="$style.label">Move to</label>
+              <select :id="selectId" v-model="targetGame" :class="$style.select">
                 <option :value="-1">New game</option>
                 <option v-for="game in games" :key="game" :value="game">Game {{ game + 1 }}</option>
               </select>
