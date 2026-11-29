@@ -338,6 +338,7 @@ describe('mapImageUrl', () => {
 describe('fetchAoe2CmApi', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
   })
 
   function stubFetch(response: Partial<Response>) {
@@ -355,6 +356,13 @@ describe('fetchAoe2CmApi', () => {
   it('returns null for a missing draft', async () => {
     stubFetch({ ok: false })
     expect(await fetchAoe2CmApi.getDraft('nope')).toBeNull()
+  })
+
+  it('returns null when aoe2cm.net cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await fetchAoe2CmApi.getDraft('zxvoQ')).toBeNull()
+    expect(await fetchAoe2CmApi.getPresetDrafts('qrZfn')).toBeNull()
   })
 
   it('fetches the drafts of a preset', async () => {

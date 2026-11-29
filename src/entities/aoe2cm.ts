@@ -288,11 +288,16 @@ export interface Aoe2CmApi {
 }
 
 async function fetchJson<T>(url: string): Promise<T | null> {
-  const response = await fetch(url)
-  if (!response.ok) {
+  try {
+    const response = await fetch(url)
+    if (!response.ok) {
+      return null
+    }
+    return (await response.json()) as T
+  } catch (error) {
+    console.error(`Failed to fetch ${url}`, error)
     return null
   }
-  return (await response.json()) as T
 }
 
 export const fetchAoe2CmApi: Aoe2CmApi = {
