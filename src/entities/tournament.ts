@@ -23,8 +23,8 @@ export function getPresets(
     civDraftPresets.push(...Object.values(tournament.civs).flat())
     mapDraftPresets.push(...Object.values(tournament.maps).flat())
   }
-  return [
-    civDraftPresets.length > 0 ? civDraftPresets : null,
-    mapDraftPresets.length > 0 ? mapDraftPresets : null
-  ]
+  // Set formats can share a preset
+  const civs = [...new Set(civDraftPresets)]
+  const maps = [...new Set(mapDraftPresets)]
+  return [civs.length > 0 ? civs : null, maps.length > 0 ? maps : null]
 }

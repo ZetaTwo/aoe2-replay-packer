@@ -39,4 +39,12 @@ describe('getPresets', () => {
       ['m1', 'maps3', 'maps5a', 'maps5b']
     ])
   })
+
+  it('lists a preset shared by several set formats once', () => {
+    const shared = { ...tournament, maps: { bo3: ['maps'], bo5: ['maps'] } } as Tournament
+    expect(getPresets(new URLSearchParams('mappresets=maps'), shared)).toEqual([
+      ['civs3'],
+      ['maps']
+    ])
+  })
 })
