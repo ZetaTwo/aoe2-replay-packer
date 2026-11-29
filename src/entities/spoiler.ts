@@ -25,11 +25,9 @@ export function padRecording(recording: Blob, targetSize: number) {
   return padBlob(recording, targetSize - recording.size, 'AOE2_PAD')
 }
 
-// Packer file names are <match>_G<n>.aoe2record, so the common prefix ends in "_G"
+// Packer file names are <match>_G<n>.aoe2record, so the common prefix ends in "_G" and
+// possibly some digits, e.g. "_G1" for games 1 and 10
 export function spoilerZipName(names: string[]) {
-  let zipName = commonPrefix(names) || 'padded-recordings'
-  if (zipName.endsWith('_G')) {
-    zipName = zipName.substring(0, zipName.length - 2)
-  }
+  const zipName = (commonPrefix(names) || 'padded-recordings').replace(/_G\d*$/, '')
   return `${zipName}.zip`
 }

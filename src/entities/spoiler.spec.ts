@@ -47,6 +47,11 @@ describe('spoilerZipName', () => {
     )
   })
 
+  it('uses the match name with ten or more games', () => {
+    const names = Array.from({ length: 10 }, (_, idx) => `Alice_vs_Bob_G${idx + 1}.aoe2record`)
+    expect(spoilerZipName(names)).toBe('Alice_vs_Bob.zip')
+  })
+
   it('falls back to a generic name without a common prefix', () => {
     expect(spoilerZipName(['a.aoe2record', 'b.aoe2record'])).toBe('padded-recordings.zip')
   })
