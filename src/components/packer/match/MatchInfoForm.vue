@@ -8,7 +8,7 @@ import {
   parseCivDraft,
   parseMapDraft
 } from '@/entities/aoe2cm'
-import type { ReplayMetadata, ReplayErrors } from '@/entities/gamemeta'
+import type { DraftErrors, Drafts } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 import debounce from 'lodash.debounce'
 import CivIcon from '@/components/common/CivIcon.vue'
@@ -27,20 +27,12 @@ const player2 = defineModel<string>('player2', { required: true })
 const mapsDraftURI = defineModel<string>('mapDraft', { required: true })
 const civDraftURI = defineModel<string>('civDraft', { required: true })
 const emit = defineEmits<{
-  updateMeta: [ReplayErrors, ReplayMetadata]
+  updateMeta: [DraftErrors, Drafts]
 }>()
 
-const meta: Ref<ReplayMetadata> = ref({
-  maps: null,
-  civs: null,
-  player1_score: null,
-  player2_score: null
-})
+const meta: Ref<Drafts> = ref({ maps: null, civs: null })
 
-const errors: Ref<ReplayErrors> = ref({
-  maps: null,
-  civs: null
-})
+const errors: Ref<DraftErrors> = ref({ maps: null, civs: null })
 
 const aoe2cmApi = inject(aoe2cmApiKey, fetchAoe2CmApi)
 
@@ -67,12 +59,7 @@ const debouncedFetchMaps = debounce(async () => {
     return
   }
 
-  meta.value = {
-    maps: result.value,
-    civs: meta.value.civs,
-    player1_score: meta.value.player1_score,
-    player2_score: meta.value.player2_score
-  }
+  meta.value = { maps: result.value, civs: meta.value.civs }
   emit('updateMeta', errors.value, meta.value)
 }, 300)
 
@@ -100,12 +87,7 @@ const debouncedFetchCivs = debounce(async () => {
     return
   }
 
-  meta.value = {
-    maps: meta.value.maps,
-    civs: result.value,
-    player1_score: meta.value.player1_score,
-    player2_score: meta.value.player2_score
-  }
+  meta.value = { maps: meta.value.maps, civs: result.value }
   emit('updateMeta', errors.value, meta.value)
 }, 300)
 

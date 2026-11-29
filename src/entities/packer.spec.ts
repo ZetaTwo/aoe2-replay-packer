@@ -14,6 +14,7 @@ import {
   playerNamesFromReplays,
   presetSetDefinition,
   replayEntries,
+  replayMetadata,
   scoreWarning,
   tournamentSetDefinitions,
   zipFiles
@@ -190,6 +191,26 @@ describe('computeScores', () => {
 
   it('is zero without games', () => {
     expect(computeScores([new Game()], 'Alice', 'Bob')).toEqual({ left: 0, right: 0 })
+  })
+})
+
+describe('replayMetadata', () => {
+  const drafts = { maps: null, civs: null }
+
+  it('adds the scores to the drafts', () => {
+    expect(replayMetadata(drafts, { left: 2, right: 0 })).toEqual({
+      ...drafts,
+      player1_score: 2,
+      player2_score: 0
+    })
+  })
+
+  it('leaves the scores out before any game has a winner', () => {
+    expect(replayMetadata(drafts, { left: 0, right: 0 })).toEqual({
+      ...drafts,
+      player1_score: null,
+      player2_score: null
+    })
   })
 })
 

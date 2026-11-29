@@ -15,14 +15,15 @@ export type CivDraft = {
   guestCivs: string[]
 }
 
-export type ReplayMetadata = {
+export type Drafts = {
   maps: MapDraft | null
   civs: CivDraft | null
-  player1_score: number | null
-  player2_score: number | null
 }
 
-export type ReplayErrors = {
-  maps: string | null
-  civs: string | null
+export type DraftErrors = Record<keyof Drafts, string | null>
+
+// The contents of metadata.json
+export type ReplayMetadata = Drafts & {
+  player1_score: number | null
+  player2_score: number | null
 }

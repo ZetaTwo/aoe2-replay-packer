@@ -17,7 +17,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useGamesStore } from '@/stores/games'
-import type { ReplayMetadata, ReplayErrors } from '@/entities/gamemeta'
+import type { DraftErrors, Drafts } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 
 import { zipFilename } from '@/entities/game'
@@ -34,6 +34,7 @@ import {
   missingReplaysWarning,
   playerNamesFromReplays,
   presetSetDefinition,
+  replayMetadata,
   scoreWarning,
   tournamentSetDefinitions,
   zipFiles
@@ -57,13 +58,8 @@ const boPa = ref<MatchSetType | null>(null)
 const expectedGamesCount = ref<number>(0)
 const mapDraft: Ref<string> = ref('')
 const civDraft: Ref<string> = ref('')
-const meta: Ref<ReplayMetadata> = ref({
-  maps: null,
-  civs: null,
-  player1_score: null,
-  player2_score: null
-})
-const metaErrors: Ref<ReplayErrors> = ref({ maps: null, civs: null })
+const meta: Ref<Drafts> = ref({ maps: null, civs: null })
+const metaErrors: Ref<DraftErrors> = ref({ maps: null, civs: null })
 const showResults = ref(true)
 
 // Names filled in from the replays, which a draft may still replace
@@ -93,21 +89,6 @@ const scores = computed(() => computeScores(gamesStore.games, player1.value, pla
 const leftScore = computed(() => scores.value.left)
 const rightScore = computed(() => scores.value.right)
 
-watch([leftScore, rightScore], ([newLeftScore, newRightScore], [oldLeftScore, oldRightScore]) => {
-  if (newLeftScore == oldLeftScore && newRightScore == oldRightScore) {
-    return
-  }
-
-  if (newLeftScore == 0 && newRightScore == 0) {
-    meta.value.player1_score = null
-    meta.value.player2_score = null
-    return
-  }
-
-  meta.value.player1_score = newLeftScore
-  meta.value.player2_score = newRightScore
-})
-
 const downloadWarningScore = computed(() =>
   scoreWarning(scores.value, expectedGamesCount.value, boPa.value)
 )
@@ -134,7 +115,8 @@ function setExpectedGamesCount(count: number) {
 }
 
 async function downloadZip() {
-  const files = zipFiles(gamesStore.games, player1.value, player2.value, meta.value, {
+  const metadata = replayMetadata(meta.value, scores.value)
+  const files = zipFiles(gamesStore.games, player1.value, player2.value, metadata, {
     padding: () => getRandomInt(1e5, 5e5),
     pickBase: (replays) => replays[getRandomInt(0, replays.length)]!
   })
@@ -158,7 +140,7 @@ const discordMessage = computed(() =>
   })
 )
 
-function updateMeta(newErrors: ReplayErrors, newMeta: ReplayMetadata) {
+function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
   if (!props.tournament && newMeta?.maps?.pickedMaps?.length) {
     setExpectedGamesCount(guessSetLength(newMeta.maps.pickedMaps.length))
   }

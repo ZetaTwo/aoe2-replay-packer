@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import MatchInfoForm from './MatchInfoForm.vue'
 import type { Aoe2CmApi, Aoe2CmDraft } from '@/entities/aoe2cm'
-import type { ReplayErrors, ReplayMetadata } from '@/entities/gamemeta'
+import type { DraftErrors, Drafts } from '@/entities/gamemeta'
 import { aoe2cmApiKey } from '@/stores/keys'
 import mapDraftJson from '@/entities/__tests__/fixtures/map-draft.json'
 import civDraftJson from '@/entities/__tests__/fixtures/civ-draft.json'
@@ -46,7 +46,7 @@ async function enterDraft(wrapper: Wrapper, field: 'mapDraft' | 'civDraft', valu
 }
 
 function lastMeta(wrapper: Wrapper) {
-  const emitted = wrapper.emitted('updateMeta') as [ReplayErrors, ReplayMetadata][]
+  const emitted = wrapper.emitted('updateMeta') as [DraftErrors, Drafts][]
   return emitted.at(-1)!
 }
 
@@ -124,7 +124,7 @@ describe('MatchInfoForm', () => {
       expect(api.getDraft).toHaveBeenCalledTimes(1)
       expect(lastMeta(wrapper)).toEqual([
         { maps: null, civs: null },
-        { maps: null, civs: null, player1_score: null, player2_score: null }
+        { maps: null, civs: null }
       ])
     })
   })

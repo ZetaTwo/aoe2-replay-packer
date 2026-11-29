@@ -1,6 +1,6 @@
 import type { Tournament } from 'virtual:tournaments-data'
 import { computeReplayFilename, type Game, type Player } from './game'
-import type { ReplayErrors, ReplayMetadata } from './gamemeta'
+import type { DraftErrors, Drafts, ReplayMetadata } from './gamemeta'
 import { MatchSetDefinition, MatchSetType } from './matchset'
 import { extractDraftUrl } from './aoe2cm'
 import { padBlob, type ZipFile } from '@/lib/zip'
@@ -149,7 +149,7 @@ export function draftMissingWarning(presets: string[] | null, draftUri: string) 
 }
 
 export function downloadDisabledReason(
-  errors: ReplayErrors,
+  errors: DraftErrors,
   boPa: MatchSetType | null,
   expectedGamesCount: number,
   games: Game[]
@@ -164,6 +164,16 @@ export function downloadDisabledReason(
     return 'Replays are missing'
   }
   return null
+}
+
+// Scores are left out until a game has a winner
+export function replayMetadata(drafts: Drafts, scores: Scores): ReplayMetadata {
+  const hasScores = scores.left > 0 || scores.right > 0
+  return {
+    ...drafts,
+    player1_score: hasScores ? scores.left : null,
+    player2_score: hasScores ? scores.right : null
+  }
 }
 
 // Best of sets have an odd number of games
