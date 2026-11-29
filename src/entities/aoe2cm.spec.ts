@@ -223,6 +223,10 @@ describe('extractDraftId', () => {
     expect(extractDraftId('https://aoe2cm.net/draft/abc123')).toBe('abc123')
   })
 
+  it('extracts the draft ID from a URL without the scheme', () => {
+    expect(extractDraftId('aoe2cm.net/draft/abc123')).toBe('abc123')
+  })
+
   it('returns the input as-is when it is not a URL', () => {
     expect(extractDraftId('abc123')).toBe('abc123')
   })

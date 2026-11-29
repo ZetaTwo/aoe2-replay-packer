@@ -228,16 +228,16 @@ export function getDraftTypeLabel(
   }
 }
 
+// Takes a draft ID, or a link to it with or without the scheme
 export const extractDraftId = (url?: string) => {
   if (!url) {
     return ''
   }
-  try {
-    const parsed_url = new URL(url)
-    return parsed_url.pathname.split('/').at(2) ?? ''
-  } catch {
+  const fullUrl = URL.canParse(url) || !url.includes('/') ? url : `https://${url}`
+  if (!URL.canParse(fullUrl)) {
     return url
   }
+  return new URL(fullUrl).pathname.split('/').at(2) ?? ''
 }
 
 export const extractDraftUrl = (url?: string) => {
