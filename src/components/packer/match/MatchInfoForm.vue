@@ -47,6 +47,10 @@ const debouncedFetchMaps = debounce(async () => {
   }
 
   const draft = await aoe2cmApi.getDraft(draftId)
+  // A newer draft was entered while this one was loading
+  if (extractDraftId(mapsDraftURI.value) != draftId) {
+    return
+  }
   if (!draft) {
     errors.value.maps = `Map draft not found, ID/URL invalid`
     emit('updateMeta', errors.value, meta.value)
@@ -74,6 +78,9 @@ const debouncedFetchCivs = debounce(async () => {
   }
 
   const draft = await aoe2cmApi.getDraft(draftId)
+  if (extractDraftId(civDraftURI.value) != draftId) {
+    return
+  }
   if (!draft) {
     errors.value.civs = `Civ draft not found, ID/URL invalid`
     emit('updateMeta', errors.value, meta.value)

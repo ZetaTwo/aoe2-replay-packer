@@ -94,6 +94,21 @@ describe('MatchInfoForm', () => {
       expect(api.getDraft).toHaveBeenCalledWith('zxvoQ')
     })
 
+    it('ignores a draft that arrives after a newer one', async () => {
+      const api = fakeApi()
+      let resolveSlow: (draft: Aoe2CmDraft) => void = () => {}
+      vi.mocked(api.getDraft).mockImplementationOnce(
+        () => new Promise((resolve) => (resolveSlow = resolve))
+      )
+      const wrapper = mountForm(api)
+      await enterDraft(wrapper, 'mapDraft', 'slow')
+      await enterDraft(wrapper, 'mapDraft', 'zxvoQ')
+      resolveSlow({ ...drafts.zxvoQ!, nameHost: 'Stale' })
+      await flushPromises()
+      expect(lastMeta(wrapper)[1].maps?.draft).toBe('zxvoQ')
+      expect(wrapper.text()).not.toContain('Stale')
+    })
+
     it('shows an error for an unknown draft', async () => {
       const wrapper = mountForm(fakeApi())
       await enterDraft(wrapper, 'mapDraft', 'nope')
