@@ -70,6 +70,8 @@ export const useGamesStore = defineStore('games', () => {
     games.value = games.value.filter((_game, game_index) => index != game_index)
   }
 
+  // Games past the new length are dropped even when they have replays. Keeping them is an edge
+  // case not worth the complexity, and this also removes replays added by mistake.
   function setGamesNumber(gamesNumber: number) {
     games.value = games.value.slice(0, gamesNumber)
     while (games.value.length < gamesNumber) {

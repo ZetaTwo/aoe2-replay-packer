@@ -157,6 +157,12 @@ describe('games store', () => {
       expect(replayNames(store)).toEqual([['rec0.aoe2record'], []])
     })
 
+    it('drops games with replays past a shorter set length', async () => {
+      const store = await addRecordings(matchAB(), matchCD())
+      store.setGamesNumber(1)
+      expect(replayNames(store)).toEqual([['rec0.aoe2record']])
+    })
+
     it('moves a game up or down', async () => {
       const store = await addRecordings(matchAB(), matchCD())
       store.moveGame(1, -1)
