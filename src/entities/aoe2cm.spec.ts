@@ -205,6 +205,17 @@ describe('parseCivDraft with civs as draft options', () => {
     const draft = { ...civDraftLegacyJson, preset } as unknown as Aoe2CmDraft
     expect(parseCivDraft('wnbeA', draft, null).ok).toBe(true)
   })
+
+  it('is not accepted as a map draft', () => {
+    const draft = {
+      ...civDraftJson,
+      preset: { ...civDraftJson.preset, pools: [{ id: 'default', draftOptions: civOptions }] }
+    } as unknown as Aoe2CmDraft
+    expect(parseMapDraft('iFSPX', draft, null)).toEqual({
+      ok: false,
+      error: 'This does not seem to be a map draft'
+    })
+  })
 })
 
 describe('extractDraftId', () => {

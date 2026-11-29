@@ -97,13 +97,20 @@ function chosenOptions(events: Aoe2CmEvent[], actionType: string, player?: Aoe2C
   )
 }
 
+const civNamesSet = new Set(Object.values(civNames))
+
+// Civ presets with draft options use the civ names as IDs
+function hasCivOptions(options: Aoe2CmDraftOption[]) {
+  return options.some(({ id }) => civNamesSet.has(id))
+}
+
 export function parseMapDraft(
   draftId: string,
   draft: Aoe2CmDraft,
   mapPresets: string[] | null
 ): ParseResult<MapDraft> {
   const pool = getPresetPool(draft.preset)
-  if ('encodedCivilisations' in pool) {
+  if ('encodedCivilisations' in pool || hasCivOptions(pool.draftOptions)) {
     return { ok: false, error: 'This does not seem to be a map draft' }
   }
   if (mapPresets && !mapPresets.includes(draft.preset.presetId)) {
@@ -143,12 +150,8 @@ export function parseCivDraft(
   draft: Aoe2CmDraft,
   civPresets: string[] | null
 ): ParseResult<CivDraft> {
-  const civNamesSet = new Set(Object.values(civNames))
   const pool = getPresetPool(draft.preset)
-  if (
-    !('encodedCivilisations' in pool) &&
-    pool.draftOptions.every(({ id }) => !civNamesSet.has(id))
-  ) {
+  if (!('encodedCivilisations' in pool) && !hasCivOptions(pool.draftOptions)) {
     return { ok: false, error: 'This does not seem to be a civ draft' }
   }
 
