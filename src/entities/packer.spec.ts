@@ -349,6 +349,28 @@ describe('presetSetDefinition', () => {
   it('returns undefined for a preset outside the tournament', () => {
     expect(presetSetDefinition(tournament, 'other')).toBeUndefined()
   })
+
+  describe('with a preset used for several set types', () => {
+    const sharedTournament = {
+      ...tournament,
+      civs: { bo5: ['shared'], bo7: ['shared'] }
+    } as unknown as Tournament
+
+    it('keeps the chosen set type', () => {
+      expect(
+        presetSetDefinition(sharedTournament, 'shared', { type: MatchSetType.BestOf, length: 5 })
+      ).toEqual(new MatchSetDefinition(MatchSetType.BestOf, 5))
+    })
+
+    it('takes the last set type when another one is chosen', () => {
+      expect(
+        presetSetDefinition(sharedTournament, 'shared', { type: MatchSetType.BestOf, length: 3 })
+      ).toEqual(new MatchSetDefinition(MatchSetType.BestOf, 7))
+      expect(presetSetDefinition(sharedTournament, 'shared')).toEqual(
+        new MatchSetDefinition(MatchSetType.BestOf, 7)
+      )
+    })
+  })
 })
 
 describe('discordMessage', () => {

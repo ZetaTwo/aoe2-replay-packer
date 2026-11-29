@@ -187,11 +187,21 @@ export function tournamentSetDefinitions(tournament: Tournament) {
   )
 }
 
-export function presetSetDefinition(tournament: Tournament, preset: string) {
-  const setType = [...Object.entries(tournament.maps), ...Object.entries(tournament.civs)].findLast(
-    ([, presets]) => presets.includes(preset)
-  )?.[0]
-  return setType ? MatchSetDefinition.parse(setType) : undefined
+// A preset can be used for several set types, so the chosen one is kept if it fits
+export function presetSetDefinition(
+  tournament: Tournament,
+  preset: string,
+  current?: { type: MatchSetType | null; length: number }
+) {
+  const setDefinitions = [...Object.entries(tournament.maps), ...Object.entries(tournament.civs)]
+    .filter(([, presets]) => presets.includes(preset))
+    .map(([setType]) => MatchSetDefinition.parse(setType))
+  return (
+    setDefinitions.find(
+      (setDefinition) =>
+        setDefinition.type == current?.type && setDefinition.length == current.length
+    ) ?? setDefinitions.at(-1)
+  )
 }
 
 export function discordMessage({

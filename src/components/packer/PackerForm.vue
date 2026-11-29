@@ -160,7 +160,10 @@ function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
     return
   }
 
-  const setDefinition = presetSetDefinition(props.tournament, preset)
+  const setDefinition = presetSetDefinition(props.tournament, preset, {
+    type: boPa.value,
+    length: expectedGamesCount.value
+  })
   if (!setDefinition) {
     console.error('Preset is not in the tournament set, but it should')
     return
