@@ -176,6 +176,14 @@ export class Game {
 
   removeReplay(replayId: Replay['id']) {
     this.replays = this.replays.filter((replay) => replay.id != replayId)
+    // Everything known about the game came from the parsed replays
+    if (this.replays.every((replay) => 'dummy' in replay.recording)) {
+      this.mapName = undefined
+      this.teams = []
+      this.duration = 0
+      this.outcome = null
+      return
+    }
     this.updateFromLatestRecording()
   }
 

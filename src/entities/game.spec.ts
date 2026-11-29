@@ -263,6 +263,18 @@ describe('Game.removeReplay', () => {
     expect(game.isUnparseable()).toBe(false)
   })
 
+  it('clears the game when the last parsed replay is removed', () => {
+    const parsed = makeReplay(makeRecording({ timestamp: 1000 }))
+    const game = new Game([parsed])
+    game.addReplay(makeReplay(makeUnparseable(500)))
+    game.outcome = dummyWinner('right')
+    game.removeReplay(parsed.id)
+    expect(game.replays).toHaveLength(1)
+    expect(game.isUnparseable()).toBe(true)
+    expect(game.teams).toEqual([])
+    expect(game.outcome).toBeNull()
+  })
+
   it('keeps a manually set outcome', () => {
     const game = makeGame(makeRecording({ timestamp: 1000 }), makeRecording({ timestamp: 2000 }))
     game.outcome = dummyWinner('right')
