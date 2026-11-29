@@ -17,6 +17,8 @@ function downloadPadded(file: File) {
   saveAs(padRecording(file, targetSize.value), paddedRecordName(file.name))
 }
 
+// Recordings with the same name replace each other in the zip. Recordings already have
+// unique names, so two with the same name are most likely the same recording.
 async function downloadZip() {
   const files = spoilerStore.recordings.map((recording) => ({
     name: paddedRecordName(recording.name),
