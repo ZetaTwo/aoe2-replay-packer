@@ -85,7 +85,10 @@ export const useGamesStore = defineStore('games', () => {
 
   function moveReplay(replayId: number, sourceGameIdx: number, targetGameIdx: number) {
     const sourceGame = games.value[sourceGameIdx]
-    if (!sourceGame) {
+    // -1 moves the replay to a new game
+    const isNewGame = targetGameIdx == -1
+    const targetGame = games.value[targetGameIdx]
+    if (!sourceGame || (!isNewGame && (!targetGame || targetGame == sourceGame))) {
       return
     }
 
@@ -108,7 +111,7 @@ export const useGamesStore = defineStore('games', () => {
       })
       .toSorted((game1, game2) => +game1.isDummy() - +game2.isDummy())
 
-    if (targetGameIdx == -1) {
+    if (isNewGame) {
       addGame(new Game([replayToMove]))
     }
   }

@@ -35,6 +35,8 @@ watch(
   () => props.show,
   async (visible) => {
     if (visible) {
+      // The games may have changed since the modal was last open
+      targetGame.value = -1
       previouslyFocused = document.activeElement as HTMLElement | null
       await nextTick()
       const focusable = dialogRef.value?.querySelector<HTMLElement>(

@@ -188,6 +188,18 @@ describe('games store', () => {
       expect(replayNames(store)).toEqual([['rec0.aoe2record'], ['rec1.aoe2record'], []])
     })
 
+    it('keeps a replay moved to its own game or past the last game', async () => {
+      const store = await addRecordings(matchAB(1000), matchAB(1500), matchCD(2000))
+      const replayId = store.games[0]!.replays[1]!.id
+      store.moveReplay(replayId, 0, 0)
+      store.moveReplay(replayId, 0, 3)
+      expect(replayNames(store)).toEqual([
+        ['rec0.aoe2record', 'rec1.aoe2record'],
+        ['rec2.aoe2record'],
+        []
+      ])
+    })
+
     it('keeps the outcome of the game a replay is moved out of', async () => {
       const store = await addRecordings(matchAB(1000), matchAB(1500), matchCD(2000))
       store.games[0]!.outcome = dummyWinner('right')
