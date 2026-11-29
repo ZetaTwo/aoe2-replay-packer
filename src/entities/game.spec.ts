@@ -8,6 +8,7 @@ import {
   Player,
   Team,
   Replay,
+  dummyWinner,
   extractRecordingInfo
 } from './game'
 import type { SavegameSummary } from 'aoe2rec-js'
@@ -248,6 +249,25 @@ describe('Game.addReplay teams', () => {
     const game = makeGame(recording(1000, true))
     game.addReplay(makeReplay(makeUnparseable()))
     expect(game.teams).toHaveLength(2)
+  })
+})
+
+describe('Game.removeReplay', () => {
+  it('takes the teams from the remaining replays when the first is unparseable', () => {
+    const game = makeGame(makeUnparseable(500), makeRecording({ timestamp: 1000 }))
+    const extra = makeReplay(makeRecording({ timestamp: 2000 }))
+    game.addReplay(extra)
+    game.removeReplay(extra.id)
+    expect(game.replays).toHaveLength(2)
+    expect(game.teams).toHaveLength(2)
+    expect(game.isUnparseable()).toBe(false)
+  })
+
+  it('keeps a manually set outcome', () => {
+    const game = makeGame(makeRecording({ timestamp: 1000 }), makeRecording({ timestamp: 2000 }))
+    game.outcome = dummyWinner('right')
+    game.removeReplay(game.replays[1]!.id)
+    expect(game.outcome).toEqual(dummyWinner('right'))
   })
 })
 

@@ -98,7 +98,8 @@ export const useGamesStore = defineStore('games', () => {
     games.value = games.value
       .map((game, index) => {
         if (index == sourceGameIdx) {
-          return new Game(game.replays.filter((replay) => replay.id != replayId))
+          game.removeReplay(replayId)
+          return game.replays.length > 0 ? game : new Game()
         }
         if (index == targetGameIdx) {
           game.addReplay(replayToMove)

@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { parse_rec_summary, type SavegameSummary } from 'aoe2rec-js'
 import { extractRecordings } from '@/lib/archive'
 import { useGamesStore } from './games'
+import { dummyWinner } from '@/entities/game'
 import {
   ALICE,
   BOB,
@@ -185,6 +186,14 @@ describe('games store', () => {
       const replayId = store.games[0]!.replays[1]!.id
       store.moveReplay(replayId, 0, -1)
       expect(replayNames(store)).toEqual([['rec0.aoe2record'], ['rec1.aoe2record'], []])
+    })
+
+    it('keeps the outcome of the game a replay is moved out of', async () => {
+      const store = await addRecordings(matchAB(1000), matchAB(1500), matchCD(2000))
+      store.games[0]!.outcome = dummyWinner('right')
+      const replayId = store.games[0]!.replays[1]!.id
+      store.moveReplay(replayId, 0, 1)
+      expect(store.games[0]!.outcome).toEqual(dummyWinner('right'))
     })
 
     it('turns a game emptied by a move into a placeholder at the end', async () => {

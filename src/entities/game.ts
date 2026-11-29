@@ -171,14 +171,24 @@ export class Game {
       (replayA, replayB) =>
         (replayA.recording?.header?.timestamp ?? 0) - (replayB.recording?.header?.timestamp ?? 0)
     )
-    const lastReplay = this.replays.findLast(
-      (replay) => !!replay.recording && !('dummy' in replay.recording)
-    )
-    const latestRecording = lastReplay?.recording ?? replay.recording
-    if ('dummy' in latestRecording) {
+    this.updateFromLatestRecording()
+  }
+
+  removeReplay(replayId: Replay['id']) {
+    this.replays = this.replays.filter((replay) => replay.id != replayId)
+    this.updateFromLatestRecording()
+  }
+
+  // The latest parsed replay has the final state of the game
+  updateFromLatestRecording() {
+    const latestRecording = this.replays.findLast(
+      (replay) => !('dummy' in replay.recording)
+    )?.recording
+    if (!latestRecording || 'dummy' in latestRecording) {
       return
     }
     const recordingInfo = extractRecordingInfo(latestRecording)
+    this.mapName = recordingInfo.mapName
     this.duration = recordingInfo.duration
     this.teams = recordingInfo.teams
     this.setWinner()
