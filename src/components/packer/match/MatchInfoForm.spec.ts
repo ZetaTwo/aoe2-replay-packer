@@ -228,20 +228,4 @@ describe('MatchInfoForm', () => {
       expect(meta.civs?.draft).toBe('iFSPX')
     })
   })
-
-  describe('player names', () => {
-    it('fills in the player names from the draft', async () => {
-      const wrapper = mountForm(fakeApi())
-      await enterDraft(wrapper, 'civDraft', 'iFSPX')
-      expect(wrapper.emitted('update:player1')?.at(-1)).toEqual(['Benanji'])
-      expect(wrapper.emitted('update:player2')?.at(-1)).toEqual(['Wean Dinchester'])
-    })
-
-    it('does not overwrite names that were already entered', async () => {
-      const wrapper = mountForm(fakeApi(), { player1: 'Alice', player2: 'Bob' })
-      await enterDraft(wrapper, 'mapDraft', 'zxvoQ')
-      expect(wrapper.emitted('update:player1')).toBeUndefined()
-      expect(wrapper.emitted('update:player2')).toBeUndefined()
-    })
-  })
 })

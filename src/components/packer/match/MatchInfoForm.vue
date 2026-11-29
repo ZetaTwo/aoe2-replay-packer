@@ -117,23 +117,6 @@ const debouncedFetchCivs = debounce(async () => {
 
 watch(mapsDraftURI, debouncedFetchMaps)
 watch(civDraftURI, debouncedFetchCivs)
-watch(meta, () => {
-  if (meta.value.maps?.host) {
-    if (player1.value == 'Player1') {
-      player1.value = meta.value.maps.host
-    }
-    if (player2.value == 'Player2') {
-      player2.value = meta.value.maps.guest
-    }
-  } else if (meta.value.civs?.host) {
-    if (player1.value == 'Player1') {
-      player1.value = meta.value.civs.host
-    }
-    if (player2.value == 'Player2') {
-      player2.value = meta.value.civs.guest
-    }
-  }
-})
 </script>
 
 <template>

@@ -64,6 +64,8 @@ const showResults = ref(true)
 
 // Names filled in from the replays, which a draft may still replace
 const replayNames = ref<[string, string] | null>(null)
+// Names filled in from a draft, which a newer draft may replace
+let draftNames: [string, string] | null = null
 
 watch(
   () => playerNamesFromReplays(gamesStore.games),
@@ -159,9 +161,12 @@ function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
 
   const host = newMeta.maps?.host ?? newMeta.civs?.host
   const guest = newMeta.maps?.guest ?? newMeta.civs?.guest
-  if (host && guest && replayNames.value) {
-    player1.value = autofillName(player1.value, [replayNames.value[0]], host)
-    player2.value = autofillName(player2.value, [replayNames.value[1]], guest)
+  if (host && guest) {
+    const [replay1, replay2] = replayNames.value ?? []
+    const [draft1, draft2] = draftNames ?? []
+    player1.value = autofillName(player1.value, ['Player1', replay1, draft1], host)
+    player2.value = autofillName(player2.value, ['Player2', replay2, draft2], guest)
+    draftNames = [host, guest]
   }
 
   const preset = meta.value.maps?.preset ?? meta.value.civs?.preset

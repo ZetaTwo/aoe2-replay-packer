@@ -106,6 +106,19 @@ describe('PackerForm player names', () => {
     expect(playerNames(wrapper)).toEqual(['Player1', 'Player2'])
   })
 
+  it('fills in the names from a draft', async () => {
+    const wrapper = mountForm()
+    await enterDraft(wrapper, '#civs', 'iFSPX')
+    expect(playerNames(wrapper)).toEqual(['Benanji', 'Wean Dinchester'])
+  })
+
+  it('replaces the names from a draft with the names from a newer draft', async () => {
+    const wrapper = mountForm()
+    await enterDraft(wrapper)
+    await enterDraft(wrapper, '#maps', 'other')
+    expect(playerNames(wrapper)).toEqual(['Carol', 'Dave'])
+  })
+
   it('replaces names from the replays with the names from a draft', async () => {
     const wrapper = mountForm()
     useGamesStore().games = [playedGame(ALICE, BOB)]
