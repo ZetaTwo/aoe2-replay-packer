@@ -38,6 +38,8 @@ const errors: Ref<DraftErrors> = ref({ maps: null, civs: null })
 // Loading a draft can be retried when aoe2cm.net was unavailable
 const retryable = ref({ maps: false, civs: false })
 
+const NOT_A_DRAFT_LINK = 'This is not a draft link'
+
 const aoe2cmApi = inject(aoe2cmApiKey, fetchAoe2CmApi)
 
 const debouncedFetchMaps = debounce(async () => {
@@ -47,6 +49,10 @@ const debouncedFetchMaps = debounce(async () => {
   const draftId = extractDraftId(mapsDraftURI.value)
 
   if (draftId.length <= 0) {
+    // Text that has no draft ID in it, e.g. a link to the aoe2cm.net front page
+    if (mapsDraftURI.value.length > 0) {
+      errors.value.maps = NOT_A_DRAFT_LINK
+    }
     emit('updateMeta', errors.value, meta.value)
     return
   }
@@ -80,6 +86,9 @@ const debouncedFetchCivs = debounce(async () => {
 
   const draftId = extractDraftId(civDraftURI.value)
   if (draftId.length <= 0) {
+    if (civDraftURI.value.length > 0) {
+      errors.value.civs = NOT_A_DRAFT_LINK
+    }
     emit('updateMeta', errors.value, meta.value)
     return
   }

@@ -137,6 +137,15 @@ describe('MatchInfoForm', () => {
       expect(wrapper.text()).not.toContain('Retry')
     })
 
+    it('shows an error for a link without a draft ID', async () => {
+      const api = fakeApi()
+      const wrapper = mountForm(api)
+      await enterDraft(wrapper, 'mapDraft', 'aoe2cm.net/')
+      expect(api.getDraft).not.toHaveBeenCalled()
+      expect(lastMeta(wrapper)[0].maps).toBe('This is not a draft link')
+      expect(wrapper.text()).toContain('This is not a draft link')
+    })
+
     it('does not offer retrying an unknown draft', async () => {
       const wrapper = mountForm(fakeApi())
       await enterDraft(wrapper, 'mapDraft', 'nope')
@@ -172,6 +181,12 @@ describe('MatchInfoForm', () => {
   })
 
   describe('civ draft', () => {
+    it('shows an error for a link without a draft ID', async () => {
+      const wrapper = mountForm(fakeApi())
+      await enterDraft(wrapper, 'civDraft', 'https://aoe2cm.net/')
+      expect(lastMeta(wrapper)[0].civs).toBe('This is not a draft link')
+    })
+
     it('fetches the draft and shows the civs of each player', async () => {
       const api = fakeApi()
       const wrapper = mountForm(api)
