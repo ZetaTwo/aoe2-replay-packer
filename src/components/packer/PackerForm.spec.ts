@@ -121,3 +121,37 @@ describe('PackerForm player names', () => {
     expect(playerNames(wrapper)).toEqual(['Benanji', 'Team Two'])
   })
 })
+
+describe('PackerForm score warning', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  const scoreWarningShown = (wrapper: Wrapper) => wrapper.text().includes('does not make sense')
+
+  // Alice wins three games and Bob one
+  const threeToOne = () => [
+    playedGame(ALICE, BOB, BOB),
+    playedGame(ALICE, BOB, ALICE),
+    playedGame(ALICE, BOB, BOB),
+    playedGame(ALICE, BOB, BOB)
+  ]
+
+  it('accepts a best of 5 that ended after four games', async () => {
+    const wrapper = mountForm()
+    await wrapper.find('#best-of').setValue()
+    await wrapper.find('#bo5').setValue()
+    useGamesStore().games = threeToOne()
+    await flushPromises()
+    expect(scoreWarningShown(wrapper)).toBe(false)
+  })
+
+  it('warns when a player won more games than a best of allows', async () => {
+    const wrapper = mountForm()
+    await wrapper.find('#best-of').setValue()
+    await wrapper.find('#bo3').setValue()
+    useGamesStore().games = threeToOne()
+    await flushPromises()
+    expect(wrapper.text()).toContain('A result of 3-1 does not make sense in a best of 3.')
+  })
+})

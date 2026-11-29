@@ -109,7 +109,7 @@ watch([leftScore, rightScore], ([newLeftScore, newRightScore], [oldLeftScore, ol
 })
 
 const downloadWarningScore = computed(() =>
-  scoreWarning(scores.value, gamesStore.games.length, boPa.value)
+  scoreWarning(scores.value, expectedGamesCount.value, boPa.value)
 )
 
 const gamesWithDifferentPlayers = computed(() => gamesWithOtherPlayers(gamesStore.games))
@@ -267,7 +267,8 @@ function updateMeta(newErrors: ReplayErrors, newMeta: ReplayMetadata) {
       {{ gamesWithDifferentPlayers.join(', ') }}.
     </BaseAlert>
     <BaseAlert v-if="downloadWarningScore">
-      WARNING: The score does not make sense for a best-of set.
+      WARNING: A result of {{ leftScore }}-{{ rightScore }} does not make sense in a best of
+      {{ expectedGamesCount }}.
     </BaseAlert>
   </BaseCard>
 
