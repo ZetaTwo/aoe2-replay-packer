@@ -140,9 +140,18 @@ const discordMessage = computed(() =>
   })
 )
 
+// The set length is guessed once per map draft, since every civ draft update resends it
+let mapDraftOfGuess: string | null = null
+
 function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
-  if (!props.tournament && newMeta?.maps?.pickedMaps?.length) {
-    setExpectedGamesCount(guessSetLength(newMeta.maps.pickedMaps.length))
+  const mapDraftMeta = newMeta.maps
+  if (
+    !props.tournament &&
+    mapDraftMeta?.pickedMaps.length &&
+    mapDraftMeta.draft != mapDraftOfGuess
+  ) {
+    mapDraftOfGuess = mapDraftMeta.draft
+    setExpectedGamesCount(guessSetLength(mapDraftMeta.pickedMaps.length))
   }
 
   meta.value = newMeta

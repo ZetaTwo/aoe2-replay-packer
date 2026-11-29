@@ -6,6 +6,7 @@ import { useGamesStore } from '@/stores/games'
 import { aoe2cmApiKey } from '@/stores/keys'
 import type { Aoe2CmApi, Aoe2CmDraft } from '@/entities/aoe2cm'
 import mapDraftJson from '@/entities/__tests__/fixtures/map-draft.json'
+import civDraftJson from '@/entities/__tests__/fixtures/civ-draft.json'
 import {
   ALICE,
   BOB,
@@ -18,9 +19,18 @@ import {
 
 vi.mock('aoe2rec-js', () => ({ parse_rec_summary: vi.fn() }))
 
-// The map draft fixture is hosted by Benanji against Wean Dinchester
+// The draft fixtures are hosted by Benanji against Wean Dinchester
+const mapDraft = mapDraftJson as unknown as Aoe2CmDraft
+const drafts: Record<string, Aoe2CmDraft> = {
+  zxvoQ: mapDraft,
+  other: { ...mapDraft, nameHost: 'Carol', nameGuest: 'Dave' },
+  iFSPX: civDraftJson as unknown as Aoe2CmDraft
+}
 const api: Aoe2CmApi = {
-  getDraft: async () => ({ ok: true, value: mapDraftJson as unknown as Aoe2CmDraft }),
+  getDraft: async (draftId) => {
+    const draft = drafts[draftId]
+    return draft ? { ok: true, value: draft } : { ok: false, error: 'not-found' }
+  },
   getPresetDrafts: async () => ({ ok: false, error: 'not-found' })
 }
 
@@ -39,8 +49,8 @@ function playerNames(wrapper: Wrapper) {
   )
 }
 
-async function enterDraft(wrapper: Wrapper) {
-  await wrapper.find('#maps').setValue('zxvoQ')
+async function enterDraft(wrapper: Wrapper, field = '#maps', draftId = 'zxvoQ') {
+  await wrapper.find(field).setValue(draftId)
   await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
 }
@@ -153,5 +163,30 @@ describe('PackerForm score warning', () => {
     useGamesStore().games = threeToOne()
     await flushPromises()
     expect(wrapper.text()).toContain('A result of 3-1 does not make sense in a best of 3.')
+  })
+})
+
+describe('PackerForm set length', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('guesses the set length from the picked maps', async () => {
+    const wrapper = mountForm()
+    await enterDraft(wrapper)
+    expect(useGamesStore().games).toHaveLength(3)
+  })
+
+  it('keeps a set length chosen after the map draft when a civ draft is added', async () => {
+    const wrapper = mountForm()
+    await enterDraft(wrapper)
+    await wrapper.find('#bo7').setValue()
+    await enterDraft(wrapper, '#civs', 'iFSPX')
+    expect(useGamesStore().games).toHaveLength(7)
   })
 })
