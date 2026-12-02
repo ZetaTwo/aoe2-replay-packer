@@ -20,6 +20,7 @@ dependencies = [
 [[package]]
 name = "aoe2rec"
 version = "0.10.2"
+source = "git+https://github.com/ZetaTwo/aoe2rec?rev=99729fcb730077d519322afc4b22f0388c730104#99729fcb730077d519322afc4b22f0388c730104"
 dependencies = [
  "binrw",
  "bytes",
@@ -35,6 +36,7 @@ dependencies = [
 [[package]]
 name = "aoe2rec-edit"
 version = "0.1.0"
+source = "git+https://github.com/ZetaTwo/aoe2rec?rev=99729fcb730077d519322afc4b22f0388c730104#99729fcb730077d519322afc4b22f0388c730104"
 dependencies = [
  "aoe2rec",
  "binrw",

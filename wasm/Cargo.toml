@@ -9,9 +9,11 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# TODO: a git dependency on github.com/ZetaTwo/aoe2rec at a pushed revision.
-aoe2rec = { path = "../../aoe2rec/crates/aoe2rec", features = ["js"] }
-aoe2rec-edit = { path = "../../aoe2rec/crates/aoe2rec-edit" }
+# To work on both, patch them to a local checkout, e.g. in .cargo/config.toml:
+# [patch."https://github.com/ZetaTwo/aoe2rec"]
+# aoe2rec = { path = "../../aoe2rec/crates/aoe2rec" }
+aoe2rec = { git = "https://github.com/ZetaTwo/aoe2rec", rev = "99729fcb730077d519322afc4b22f0388c730104", features = ["js"] }
+aoe2rec-edit = { git = "https://github.com/ZetaTwo/aoe2rec", rev = "99729fcb730077d519322afc4b22f0388c730104" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde-wasm-bindgen = "0.6.5"
 wasm-bindgen = "0.2.84"

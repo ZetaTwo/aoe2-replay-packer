@@ -49,10 +49,11 @@ npm run lint
 Recs are parsed, and placeholder recs for unplayed games are made, by the Rust crate in
 `wasm/` (on [aoe2rec](https://github.com/ZetaTwo/aoe2rec) and its `aoe2rec-edit`), built to
 `wasm/pkg` by `pnpm build:wasm` (which `dev`, `build` and `test:unit` run first). It needs
-Rust with the `wasm32-unknown-unknown` target and `wasm-pack`. Until aoe2rec is a git
-dependency, it also needs an aoe2rec checkout next to this one (`../aoe2rec`).
+Rust with the `wasm32-unknown-unknown` target and `wasm-pack`. aoe2rec is a git dependency
+at a fixed revision (see `wasm/Cargo.toml` for working on both at once).
 
-`cargo test --release` in `wasm/` tests the placeholders on a rec of that checkout.
+`cargo test --release` in `wasm/` tests the placeholders on a rec of an aoe2rec checkout
+next to this one (`../aoe2rec`).
 
 A placeholder is one of the set's recs with the drafts' unplayed civs and map, a later time,
 no chat and a size like the set's recs; when that fails, it is the rec padded to a random
