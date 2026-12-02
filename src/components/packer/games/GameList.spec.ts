@@ -7,7 +7,7 @@ import { Game } from '@/entities/game'
 import { useGamesStore } from '@/stores/games'
 import { ALICE, BOB, CAROL, DAVE, playedGame } from '@/entities/__tests__/recordings'
 
-vi.mock('aoe2rec-js', () => ({ parse_rec_summary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
 
 const matchAB = () => playedGame(ALICE, BOB)
 const matchCD = () => playedGame(CAROL, DAVE)

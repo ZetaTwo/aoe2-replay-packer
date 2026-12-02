@@ -11,7 +11,7 @@ import {
   dummyWinner,
   extractRecordingInfo
 } from './game'
-import type { SavegameSummary } from 'aoe2rec-js'
+import type { RecSummary } from '@/lib/recording'
 import {
   ALICE,
   BOB,
@@ -122,7 +122,7 @@ describe('Game.isDummy', () => {
 
   it('is false when at least one replay has a recording', () => {
     const game = new Game()
-    game.replays.push({ recording: {} as SavegameSummary } as Replay)
+    game.replays.push({ recording: {} as RecSummary } as Replay)
     expect(game.isDummy()).toBe(false)
   })
 
@@ -184,7 +184,10 @@ describe('extractRecordingInfo', () => {
   })
 
   it('takes the name of a custom map from its script', () => {
-    const recording = makeRecording({ mapId: 99999, rmsStrings: ['', 'a:b:My Map.rms'] })
+    const recording = makeRecording({
+      mapId: 99999,
+      mapFile: 'SUBSCRIBEDMODS:RANDOM_MAPS:My Map.rms:1_Maps:false'
+    })
     expect(extractRecordingInfo(recording).mapName).toBe('My Map')
   })
 

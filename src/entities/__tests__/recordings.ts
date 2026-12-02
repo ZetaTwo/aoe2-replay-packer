@@ -1,5 +1,5 @@
 import type { MockedFunction } from 'vitest'
-import type { parse_rec_summary, SavegameSummary } from 'aoe2rec-js'
+import type { parseRecSummary, RecSummary } from '@/lib/recording'
 import { Game, Replay, dummyWinner, type DummyReplay } from '../game'
 
 export type PlayerSpec = { name: string; profile?: number; civ?: number; resigned?: boolean }
@@ -13,42 +13,46 @@ export const DAVE = { name: 'Dave', profile: 4, civ: 4 }
 export function makeRecording({
   teams = [[{ name: 'Alice' }], [{ name: 'Bob' }]],
   mapId = 9,
-  rmsStrings = [],
+  mapFile = 'NONE:NONE:::false',
   timestamp = 1700000000,
   duration = 1000
 }: {
   teams?: PlayerSpec[][]
   mapId?: number
-  rmsStrings?: string[]
+  mapFile?: string
   timestamp?: number
   duration?: number
-} = {}): SavegameSummary {
+} = {}): RecSummary {
   let playerNumber = 0
-  return {
-    header: {
-      timestamp,
-      game_settings: { resolved_map_id: mapId, rms_strings: rmsStrings }
-    },
-    duration,
-    teams: teams.map((players, teamIdx) => ({
-      players: players.map((player) => {
-        playerNumber++
-        return {
-          player_number: playerNumber,
-          name: player.name,
-          profile_id: player.profile ?? playerNumber * 100,
-          civ_id: player.civ ?? 1,
-          color_id: playerNumber - 1,
-          resigned: player.resigned ?? false,
-          resolved_team_id: teamIdx + 1
-        }
+  const players: RecSummary['players'] = []
+  const recTeams = teams.map((specs, teamIdx) => {
+    const numbers = specs.map((player) => {
+      playerNumber++
+      players.push({
+        number: playerNumber,
+        name: player.name,
+        profile_id: player.profile ?? playerNumber * 100,
+        civ: player.civ ?? 1,
+        color: playerNumber - 1,
+        resign_time: player.resigned ? duration : undefined,
+        team: teamIdx + 1
       })
-    }))
-  } as unknown as SavegameSummary
+      return playerNumber
+    })
+    return { players: numbers, winner: specs.some((player) => !player.resigned) }
+  })
+  return {
+    played_at: timestamp,
+    duration,
+    chapters: 1,
+    settings: { resolved_map: mapId, random_map_file: mapFile },
+    players,
+    teams: recTeams
+  }
 }
 
 export function makeUnparseable(timestamp = 0): DummyReplay {
-  return { dummy: true, header: { timestamp } }
+  return { dummy: true, played_at: timestamp }
 }
 
 // A 1v1 that ended with the loser resigning, or without a result
@@ -64,13 +68,13 @@ export function makeMatch(
 }
 
 export function makeReplay(
-  recording: SavegameSummary | DummyReplay = makeRecording(),
+  recording: RecSummary | DummyReplay = makeRecording(),
   name = 'game.aoe2record'
 ) {
   return new Replay(new File(['rec'], name), recording)
 }
 
-export function makeGame(...recordings: (SavegameSummary | DummyReplay)[]) {
+export function makeGame(...recordings: (RecSummary | DummyReplay)[]) {
   return new Game((recordings.length ? recordings : [makeRecording()]).map((r) => makeReplay(r)))
 }
 
@@ -96,8 +100,8 @@ export function recFile(name = 'game.aoe2record', lastModified?: number, content
 
 // Queue one parse result per file, in the order the files get parsed
 export function mockParsing(
-  parse: MockedFunction<typeof parse_rec_summary>,
-  ...results: (SavegameSummary | 'unparseable')[]
+  parse: MockedFunction<typeof parseRecSummary>,
+  ...results: (RecSummary | 'unparseable')[]
 ) {
   for (const result of results) {
     if (result == 'unparseable') {

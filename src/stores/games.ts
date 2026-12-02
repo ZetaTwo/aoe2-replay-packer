@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import { defineStore } from 'pinia'
-import { parse_rec_summary, SavegameSummary } from 'aoe2rec-js'
+import { parseRecSummary, type RecSummary } from '@/lib/recording'
 import { Game, Replay, type DummyReplay } from '@/entities/game'
 import { extractRecordings } from '@/lib/archive'
 import { sha256 } from '@/lib/hash'
@@ -41,12 +41,12 @@ export const useGamesStore = defineStore('games', () => {
     filesWithoutRecordings.value = []
   }
 
-  function parseRec(file: File, contents: ArrayBuffer): SavegameSummary | DummyReplay {
+  function parseRec(file: File, contents: ArrayBuffer): RecSummary | DummyReplay {
     try {
-      return parse_rec_summary(contents)
+      return parseRecSummary(new Uint8Array(contents))
     } catch (error) {
       console.error('Failed to parse', error)
-      return { header: { timestamp: file.lastModified / 1000 }, dummy: true }
+      return { played_at: file.lastModified / 1000, dummy: true }
     }
   }
 

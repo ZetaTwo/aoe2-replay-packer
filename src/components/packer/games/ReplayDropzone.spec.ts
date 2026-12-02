@@ -2,18 +2,18 @@ import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
-import { parse_rec_summary } from 'aoe2rec-js'
+import { parseRecSummary } from '@/lib/recording'
 import ReplayDropzone from './ReplayDropzone.vue'
 import BaseDropzone from '@/components/common/BaseDropzone.vue'
 import { useGamesStore } from '@/stores/games'
 import { makeRecording, recFile } from '@/entities/__tests__/recordings'
 
-vi.mock('aoe2rec-js', () => ({ parse_rec_summary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
 
 describe('ReplayDropzone', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
-    vi.mocked(parse_rec_summary).mockReturnValue(makeRecording())
+    vi.mocked(parseRecSummary).mockReturnValue(makeRecording())
   })
 
   it('adds recordings and expands archives', async () => {

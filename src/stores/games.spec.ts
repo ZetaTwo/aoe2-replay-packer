@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { parse_rec_summary, type SavegameSummary } from 'aoe2rec-js'
+import { parseRecSummary, type RecSummary } from '@/lib/recording'
 import { extractRecordings } from '@/lib/archive'
 import { useGamesStore } from './games'
 import { dummyWinner } from '@/entities/game'
@@ -15,10 +15,10 @@ import {
   recFile
 } from '@/entities/__tests__/recordings'
 
-vi.mock('aoe2rec-js', () => ({ parse_rec_summary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
 vi.mock('@/lib/archive', () => ({ extractRecordings: vi.fn() }))
 
-const parseMock = vi.mocked(parse_rec_summary)
+const parseMock = vi.mocked(parseRecSummary)
 const extractMock = vi.mocked(extractRecordings)
 
 describe('games store', () => {
@@ -50,7 +50,7 @@ describe('games store', () => {
   describe('addRec', () => {
     it('parses the contents of the file', async () => {
       await useGamesStore().addRec(new File(['recording bytes'], 'game.aoe2record'))
-      const buffer = parseMock.mock.calls[0]![0] as ArrayBuffer
+      const buffer = parseMock.mock.calls[0]![0]
       expect(new TextDecoder().decode(buffer)).toBe('recording bytes')
     })
 
@@ -79,7 +79,7 @@ describe('games store', () => {
     const matchCD = (timestamp = 2000) => makeMatch(CAROL, DAVE, { timestamp })
 
     // Adds files rec0, rec1, ... parsing to the given results
-    async function addRecordings(...results: (SavegameSummary | 'unparseable')[]) {
+    async function addRecordings(...results: (RecSummary | 'unparseable')[]) {
       mockParsing(parseMock, ...results)
       const store = useGamesStore()
       for (const idx of results.keys()) {

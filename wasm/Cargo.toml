@@ -1,0 +1,22 @@
+[package]
+name = "replay-packer-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "The replay packer's recorded game parsing and placeholder recs, for the browser"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# TODO: a git dependency on github.com/ZetaTwo/aoe2rec at a pushed revision.
+aoe2rec = { path = "../../aoe2rec/crates/aoe2rec", features = ["js"] }
+aoe2rec-edit = { path = "../../aoe2rec/crates/aoe2rec-edit" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde-wasm-bindgen = "0.6.5"
+wasm-bindgen = "0.2.84"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

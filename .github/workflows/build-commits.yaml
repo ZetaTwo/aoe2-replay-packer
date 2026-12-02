@@ -25,6 +25,18 @@ jobs:
         with:
           cache: "pnpm"
 
+      - name: Setup Rust
+        id: setup-rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Setup wasm-pack
+        id: setup-wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+
       - name: Install dependencies
         id: install-dependencies
         run: pnpm install
@@ -80,6 +92,18 @@ jobs:
         uses: pnpm/action-setup@v5
         with:
           version: 10
+
+      - name: Setup Rust
+        id: setup-rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Setup wasm-pack
+        id: setup-wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
 
       - name: Install dependencies
         id: install-dependencies

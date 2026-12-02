@@ -34,3 +34,7 @@ coverage
 
 # Downlaoded stats repo
 .tcc-stats/
+
+# The wasm crate's build output (pnpm build:wasm)
+/wasm/target/
+/wasm/pkg/

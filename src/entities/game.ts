@@ -2,7 +2,7 @@ import unidecode from 'unidecode'
 import { logn, toBase26 } from '../lib/maths'
 import { mapNames } from './maps'
 import { civNames } from './civs'
-import type { SavegameSummary, Team as SavegameTeam } from 'aoe2rec-js'
+import type { RecSummary } from '../lib/recording'
 
 const UNICODE_NORMALIZATION = false // Setting this to true doubles the code size
 
@@ -101,7 +101,7 @@ export class Game {
     const recording = this.replays[0]?.recording
     if (recording) {
       if ('dummy' in recording) {
-        this.date = new Date(recording.header.timestamp * 1000)
+        this.date = new Date(recording.played_at * 1000)
         return
       }
       const { date, mapName, duration, teams } = extractRecordingInfo(recording)
@@ -141,7 +141,7 @@ export class Game {
     )
   }
 
-  matchesRecording(recording: SavegameSummary | DummyReplay) {
+  matchesRecording(recording: RecSummary | DummyReplay) {
     if ('dummy' in recording) {
       return false
     }
@@ -177,7 +177,7 @@ export class Game {
   addReplay(replay: Replay) {
     this.replays = [...this.replays, replay].sort(
       (replayA, replayB) =>
-        (replayA.recording?.header?.timestamp ?? 0) - (replayB.recording?.header?.timestamp ?? 0)
+        (replayA.recording?.played_at ?? 0) - (replayB.recording?.played_at ?? 0)
     )
     this.updateFromLatestRecording()
   }
@@ -215,9 +215,9 @@ export class Game {
 export class Replay {
   id: number
   file: File
-  recording: SavegameSummary | DummyReplay
+  recording: RecSummary | DummyReplay
   contentHash: string
-  constructor(file: File, recording: SavegameSummary | DummyReplay, contentHash = '') {
+  constructor(file: File, recording: RecSummary | DummyReplay, contentHash = '') {
     this.id = replayCounter++
     this.file = file
     this.recording = recording
@@ -225,9 +225,7 @@ export class Replay {
   }
 }
 
-export type DummyReplay = { header: { timestamp: number } } & {
-  dummy: true
-}
+export type DummyReplay = { played_at: number; dummy: true }
 
 export function normalizePlayerName(playerName: string, defaultName: string) {
   const asciiName = UNICODE_NORMALIZATION
@@ -267,36 +265,42 @@ export function computeReplayFilename(
   return `${matchName(normalizePlayerName(player1, 'Player1'), normalizePlayerName(player2, 'Player2'))}_G${gameIdx + 1}${replaySubNumbering}.aoe2record`
 }
 
-function getTeams(teams: SavegameTeam[]) {
-  return teams.map((team) => {
-    const team_id = team.players.at(0)?.resolved_team_id ?? -1
+function getTeams(recording: RecSummary) {
+  return recording.teams.map((team) => {
+    const players = team.players.flatMap(
+      (number) => recording.players.find((player) => player.number == number) ?? []
+    )
+    const team_id = players.at(0)?.team ?? -1
     return new Team(
       team_id,
-      team.players.map(
+      players.map(
         (player) =>
           new Player(
-            player.player_number,
+            player.number,
             player.name,
             `${player.profile_id}`,
-            civNames[player.civ_id] ?? 'Unknown Civ',
+            civNames[player.civ] ?? 'Unknown Civ',
             team_id,
-            player.color_id + 1,
-            player.resigned
+            player.color + 1,
+            player.resign_time != null
           )
       )
     )
   })
 }
 
-export function extractRecordingInfo(recording: SavegameSummary) {
-  const game_settings = recording.header.game_settings
-  const map_id = game_settings.resolved_map_id
-  const date = new Date(recording.header.timestamp * 1000)
+export function extractRecordingInfo(recording: RecSummary) {
+  const date = new Date(recording.played_at * 1000)
   const mapName =
-    mapNames[map_id] ??
-    game_settings.rms_strings[1]?.split(':')[2]?.replace(/\.rms$/, '') ??
+    mapNames[recording.settings.resolved_map] ??
+    customMapName(recording.settings.random_map_file) ??
     'Unknown map'
   const duration = recording.duration
-  const teams = getTeams(recording.teams)
+  const teams = getTeams(recording)
   return { date, mapName, duration, teams }
+}
+
+// The map name in a custom map's file, e.g. 'SUBSCRIBEDMODS:RANDOM_MAPS:<name>.rms:<mod>:false'
+export function customMapName(file: string) {
+  return file.split(':')[2]?.replace(/\.rms$/, '') || undefined
 }
