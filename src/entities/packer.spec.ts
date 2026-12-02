@@ -440,11 +440,17 @@ describe('replayEntries', () => {
 
 describe('zipFiles', () => {
   const meta = { maps: null, civs: null, player1_score: 2, player2_score: 1 }
-  const firstBase = { padding: () => 10, pickBase: (replays: File[]) => replays[0]! }
+  const placeholder = async (replays: Replay[]) => new Blob([`from ${replays.length}`])
 
-  it('packs the replays, padded placeholders and the metadata', async () => {
+  it('packs the replays, placeholders and the metadata', async () => {
     const replay = makeReplay(makeRecording(), 'a.aoe2record')
-    const files = zipFiles([new Game([replay]), new Game()], 'Alice', 'Bob', meta, firstBase)!
+    const files = (await zipFiles(
+      [new Game([replay]), new Game()],
+      'Alice',
+      'Bob',
+      meta,
+      placeholder
+    ))!
 
     expect(files.map((file) => file.name)).toEqual([
       'Alice_vs_Bob_G1.aoe2record',
@@ -452,37 +458,27 @@ describe('zipFiles', () => {
       'metadata.json'
     ])
     expect(files[0]!.content).toBe(replay.file)
-    expect(files[1]!.content.size).toBe(replay.file.size + 10 + 4 + 'DUMMYREC'.length)
+    expect(await files[1]!.content.text()).toBe('from 1')
     expect(JSON.parse(await files[2]!.content.text())).toEqual(meta)
   })
 
-  it('bases each placeholder on the replay picked from all replays', async () => {
+  it('offers every placeholder all the replays', async () => {
     const short = makeReplay(makeRecording(), 'short.aoe2record')
-    const long = new Replay(
-      new File(['a much longer recording'], 'long.aoe2record'),
-      makeRecording()
-    )
+    const long = makeReplay(makeRecording(), 'long.aoe2record')
     const games = [new Game([short]), new Game([long]), new Game(), new Game()]
     const offered: string[][] = []
-    const picks = [long.file, short.file]
-    const files = zipFiles(games, 'Alice', 'Bob', meta, {
-      padding: () => 0,
-      pickBase: (replays) => {
-        offered.push(replays.map((file) => file.name))
-        return picks.shift()!
-      }
-    })!
+    await zipFiles(games, 'Alice', 'Bob', meta, async (replays) => {
+      offered.push(replays.map((replay) => replay.file.name))
+      return new Blob([])
+    })
 
     expect(offered).toEqual([
       ['short.aoe2record', 'long.aoe2record'],
       ['short.aoe2record', 'long.aoe2record']
     ])
-    const trailer = 4 + 'DUMMYREC'.length
-    expect(files[2]!.content.size).toBe(long.file.size + trailer)
-    expect(files[3]!.content.size).toBe(short.file.size + trailer)
   })
 
-  it('returns null without any replay to base the placeholders on', () => {
-    expect(zipFiles([new Game()], 'Alice', 'Bob', meta, firstBase)).toBeNull()
+  it('returns null without any replay to base the placeholders on', async () => {
+    expect(await zipFiles([new Game()], 'Alice', 'Bob', meta, placeholder)).toBeNull()
   })
 })

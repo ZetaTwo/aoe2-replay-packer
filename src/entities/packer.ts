@@ -1,9 +1,9 @@
 import type { Tournament } from 'virtual:tournaments-data'
-import { computeReplayFilename, type Game, type Player } from './game'
+import { computeReplayFilename, type Game, type Player, type Replay } from './game'
 import type { DraftErrors, Drafts, ReplayMetadata } from './gamemeta'
 import { MatchSetDefinition, MatchSetType } from './matchset'
 import { extractDraftUrl } from './aoe2cm'
-import { padBlob, type ZipFile } from '@/lib/zip'
+import { type ZipFile } from '@/lib/zip'
 
 type Side = 'left' | 'right'
 export type Scores = Record<Side, number>
@@ -236,7 +236,8 @@ export function discordMessage({
 }
 
 export type ReplayEntry =
-  { kind: 'replay'; filename: string; file: File } | { kind: 'placeholder'; filename: string }
+  | { kind: 'replay'; filename: string; file: File; replay: Replay }
+  | { kind: 'placeholder'; filename: string }
 
 export function replayEntries(games: Game[], player1: string, player2: string): ReplayEntry[] {
   return games.flatMap((game, gameIdx): ReplayEntry[] => {
@@ -247,36 +248,37 @@ export function replayEntries(games: Game[], player1: string, player2: string): 
     return game.replays.map((replay, replayIdx) => ({
       kind: 'replay',
       filename: computeReplayFilename(player1, player2, game, gameIdx, replayIdx),
-      file: replay.file
+      file: replay.file,
+      replay
     }))
   })
 }
 
-// Placeholders are a real replay padded to a random size, so file sizes don't reveal which games were played
-export function zipFiles(
+// Placeholders are made from the real replays (see PlaceholderMaker), so file names and sizes
+// don't reveal which games were played
+export async function zipFiles(
   games: Game[],
   player1: string,
   player2: string,
   meta: ReplayMetadata,
-  placeholder: { padding: () => number; pickBase: (replays: File[]) => File }
-): ZipFile[] | null {
+  placeholder: (replays: Replay[]) => Promise<Blob>
+): Promise<ZipFile[] | null> {
   const entries = replayEntries(games, player1, player2)
-  const replays = entries.flatMap((entry) => (entry.kind == 'replay' ? [entry.file] : []))
+  const replays = entries.flatMap((entry) => (entry.kind == 'replay' ? [entry.replay] : []))
   if (replays.length == 0) {
     return null
   }
 
-  return [
-    ...entries.map((entry) => ({
+  const files: ZipFile[] = []
+  for (const entry of entries) {
+    files.push({
       name: entry.filename,
-      content:
-        entry.kind == 'replay'
-          ? entry.file
-          : padBlob(placeholder.pickBase(replays), placeholder.padding(), 'DUMMYREC')
-    })),
-    {
-      name: 'metadata.json',
-      content: new Blob([JSON.stringify(meta)], { type: 'application/json' })
-    }
-  ]
+      content: entry.kind == 'replay' ? entry.file : await placeholder(replays)
+    })
+  }
+  files.push({
+    name: 'metadata.json',
+    content: new Blob([JSON.stringify(meta)], { type: 'application/json' })
+  })
+  return files
 }

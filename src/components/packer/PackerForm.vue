@@ -21,7 +21,7 @@ import type { DraftErrors, Drafts } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 
 import { zipFilename } from '@/entities/game'
-import { getRandomInt } from '@/lib/maths'
+import { PlaceholderMaker } from '@/entities/placeholder'
 import { generateZip } from '@/lib/zip'
 import {
   autofillName,
@@ -118,10 +118,14 @@ function setExpectedGamesCount(count: number) {
 
 async function downloadZip() {
   const metadata = replayMetadata(meta.value, scores.value)
-  const files = zipFiles(gamesStore.games, player1.value, player2.value, metadata, {
-    padding: () => getRandomInt(1e5, 5e5),
-    pickBase: (replays) => replays[getRandomInt(0, replays.length)]!
-  })
+  const placeholders = new PlaceholderMaker(gamesStore.games, meta.value)
+  const files = await zipFiles(
+    gamesStore.games,
+    player1.value,
+    player2.value,
+    metadata,
+    (replays) => placeholders.placeholder(replays)
+  )
   if (!files) {
     console.error('Could not find any valid replay files')
     return
