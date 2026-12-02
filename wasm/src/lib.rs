@@ -69,7 +69,9 @@ pub fn make_placeholder(base: &[u8], options: &PlaceholderOptions) -> Result<Vec
         aoe2rec_edit::set_civ(&mut save, *player, *civ).map_err(|err| err.to_string())?;
     }
     match &options.map {
-        Some(PlaceholderMap::Builtin { id }) => aoe2rec_edit::set_map(&mut save, &Map::Builtin(*id)),
+        Some(PlaceholderMap::Builtin { id }) => {
+            aoe2rec_edit::set_map(&mut save, &Map::Builtin(*id))
+        }
         Some(PlaceholderMap::Custom { file }) => {
             aoe2rec_edit::set_map(&mut save, &Map::Custom(file.clone()))
         }
@@ -84,8 +86,8 @@ pub fn make_placeholder(base: &[u8], options: &PlaceholderOptions) -> Result<Vec
     let (game_id, session_id) = ids.split_at(16);
     aoe2rec_edit::set_lobby_ids(
         &mut save,
-        game_id.try_into().unwrap(),
-        session_id.try_into().unwrap(),
+        random_guid(game_id.try_into().unwrap()),
+        random_guid(session_id.try_into().unwrap()),
     );
     aoe2rec_edit::remove_chat(&mut save);
 
@@ -97,6 +99,15 @@ pub fn make_placeholder(base: &[u8], options: &PlaceholderOptions) -> Result<Vec
     let mut data = save.to_bytes().map_err(|err| err.to_string())?;
     data.extend_from_slice(TRAILER);
     Ok(data)
+}
+
+/// Random bytes as a version 4 GUID, like the lobby ids the game saves (stored with the first
+/// three groups little-endian: the version is the high nibble of byte 7, the variant the
+/// top bits of byte 8).
+fn random_guid(mut bytes: [u8; 16]) -> [u8; 16] {
+    bytes[7] = (bytes[7] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    bytes
 }
 
 /// Makes a placeholder rec from a one-chapter base rec (see [`PlaceholderOptions`]).
