@@ -7,7 +7,7 @@ import { ALICE, BOB, makeRecording, makeUnparseable } from './__tests__/recordin
 
 vi.mock('@/lib/recording', () => ({
   makePlaceholder: vi.fn(),
-  knownCivs: () => Array.from({ length: 45 }, (_, i) => i + 1)
+  knownCivs: async () => Array.from({ length: 45 }, (_, i) => i + 1)
 }))
 const build = vi.mocked(makePlaceholder)
 
@@ -57,7 +57,7 @@ function options(call = 0) {
 describe('PlaceholderMaker', () => {
   beforeEach(() => {
     build.mockReset()
-    build.mockReturnValue(new Uint8Array([1, 2, 3]))
+    build.mockResolvedValue(new Uint8Array([1, 2, 3]))
   })
 
   it('makes a rec with the civs and map the drafts left unplayed', async () => {
@@ -120,9 +120,7 @@ describe('PlaceholderMaker', () => {
   })
 
   it('pads a replay when the rec cannot be made', async () => {
-    build.mockImplementation(() => {
-      throw new Error('too short')
-    })
+    build.mockRejectedValue(new Error('too short'))
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const replay = playedReplay('g1.aoe2record', { size: 100 })
     const maker = new PlaceholderMaker([new Game([replay]), new Game()], drafts, first, () => 10)

@@ -12,13 +12,17 @@ crate-type = ["cdylib", "rlib"]
 # To work on both, patch them to a local checkout, e.g. in .cargo/config.toml:
 # [patch."https://github.com/ZetaTwo/aoe2rec"]
 # aoe2rec = { path = "../../aoe2rec/crates/aoe2rec" }
-aoe2rec = { git = "https://github.com/ZetaTwo/aoe2rec", rev = "23060feb31851729e0c5d9db8027b3198c45a1a1", features = ["js"] }
+aoe2rec = { git = "https://github.com/ZetaTwo/aoe2rec", rev = "23060feb31851729e0c5d9db8027b3198c45a1a1" }
 aoe2rec-edit = { git = "https://github.com/ZetaTwo/aoe2rec", rev = "23060feb31851729e0c5d9db8027b3198c45a1a1" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde-wasm-bindgen = "0.6.5"
 wasm-bindgen = "0.2.84"
 
 [features]
+# The exports of a build. The summary module also has aoe2rec's JavaScript class of the
+# summary; the placeholder module parses and writes whole recs, so it is the larger one.
+summary = ["aoe2rec/js"]
+placeholders = []
 # Parse errors that show the source of each field on the failing path; `pnpm dev` turns
 # it on. Off in production builds: it adds over 1 MB to the wasm.
 verbose-errors = ["aoe2rec/verbose-errors"]

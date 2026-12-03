@@ -8,7 +8,8 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "paths": {
       "@/*": ["./src/*"],
-      "replay-packer-wasm": ["./wasm/pkg/replay_packer_wasm"]
+      "replay-packer-wasm-summary": ["./wasm/pkg/summary/replay_packer_wasm"],
+      "replay-packer-wasm-placeholders": ["./wasm/pkg/placeholders/replay_packer_wasm"]
     }
   }
 }

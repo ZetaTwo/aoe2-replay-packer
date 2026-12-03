@@ -5,6 +5,10 @@
 //! not played, a new time and lobby, no chat, and operations removed or repeated to reach a
 //! size like the set's other recs (`aoe2rec-edit`). It keeps the base game's outcome and ends
 //! with [`TRAILER`] after the end marker, which parsers ignore.
+//!
+//! The app loads the summaries when it starts and the placeholders only when it makes them,
+//! so each is its own wasm module: the `summary` and `placeholders` features choose which
+//! functions a build exports (`build-wasm.mjs` builds both).
 
 use aoe2rec::summary::MatchSummary;
 use aoe2rec::Savegame;
@@ -16,13 +20,13 @@ use wasm_bindgen::prelude::*;
 pub const TRAILER: &[u8] = b"DUMMYREC";
 
 /// The match summary of a rec.
-#[wasm_bindgen(js_name = parseRecSummary)]
+#[cfg_attr(feature = "summary", wasm_bindgen(js_name = parseRecSummary))]
 pub fn parse_rec_summary(data: &[u8]) -> Result<MatchSummary, JsError> {
     MatchSummary::from_slice(data).map_err(|err| JsError::new(&err.to_string()))
 }
 
 /// The civilization ids a placeholder can be given.
-#[wasm_bindgen(js_name = knownCivs)]
+#[cfg_attr(feature = "placeholders", wasm_bindgen(js_name = knownCivs))]
 pub fn known_civs() -> Vec<i32> {
     aoe2rec_edit::known_civs().collect()
 }
@@ -111,7 +115,7 @@ fn random_guid(mut bytes: [u8; 16]) -> [u8; 16] {
 }
 
 /// Makes a placeholder rec from a one-chapter base rec (see [`PlaceholderOptions`]).
-#[wasm_bindgen(js_name = makePlaceholder)]
+#[cfg_attr(feature = "placeholders", wasm_bindgen(js_name = makePlaceholder))]
 pub fn make_placeholder_js(base: &[u8], options: JsValue) -> Result<Vec<u8>, JsError> {
     let options: PlaceholderOptions = serde_wasm_bindgen::from_value(options)?;
     make_placeholder(base, &options).map_err(|err| JsError::new(&err))

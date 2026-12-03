@@ -29,9 +29,12 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
-      // The recorded game parsing and placeholders, built by `pnpm build:wasm`
-      'replay-packer-wasm': fileURLToPath(
-        new URL('./wasm/pkg/replay_packer_wasm.js', import.meta.url)
+      // The recorded game summaries and placeholders, built by `pnpm build:wasm`
+      'replay-packer-wasm-summary': fileURLToPath(
+        new URL('./wasm/pkg/summary/replay_packer_wasm.js', import.meta.url)
+      ),
+      'replay-packer-wasm-placeholders': fileURLToPath(
+        new URL('./wasm/pkg/placeholders/replay_packer_wasm.js', import.meta.url)
       )
     }
   },

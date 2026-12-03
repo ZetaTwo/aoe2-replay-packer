@@ -50,7 +50,10 @@ Recs are parsed, and placeholder recs for unplayed games are made, by the Rust c
 `wasm/` (on [aoe2rec](https://github.com/ZetaTwo/aoe2rec) and its `aoe2rec-edit`), built to
 `wasm/pkg` by `pnpm build:wasm` (which `build` and `test:unit` run first; `dev` runs
 `build:wasm:dev`, whose parse errors show the source of each field). `build-wasm.mjs` runs
-wasm-pack and keeps the build machine's paths out of the wasm. It needs
+wasm-pack and keeps the build machine's paths out of the wasm. It builds two modules: the
+summaries (`wasm/pkg/summary`), which the app loads when it starts, and the placeholders
+(`wasm/pkg/placeholders`), which parse and write whole recs and are loaded when the first
+placeholder is made. It needs
 Rust with the `wasm32-unknown-unknown` target and `wasm-pack`. aoe2rec is a git dependency
 at a fixed revision (see `wasm/Cargo.toml` for working on both at once).
 

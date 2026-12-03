@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build:wasm": "node build-wasm.mjs",
-    "build:wasm:dev": "node build-wasm.mjs -- --features verbose-errors",
+    "build:wasm:dev": "node build-wasm.mjs --features verbose-errors",
     "dev": "pnpm run build:wasm:dev && vite",
     "build": "pnpm run build:wasm && run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",

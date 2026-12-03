@@ -1,7 +1,8 @@
-// Builds wasm/ to wasm/pkg with wasm-pack; arguments go to wasm-pack. Panic and parse-error
-// locations name source files, so the toolchain's and Cargo's directories are remapped to
-// keep the build machine's paths out of the bundle. Cargo's `trim-paths` would do this but
-// is unstable.
+// Builds wasm/ with wasm-pack into its two modules, wasm/pkg/summary and
+// wasm/pkg/placeholders (see the crate's features); arguments go to cargo, e.g.
+// `--features verbose-errors`. Panic and parse-error locations name source files, so the
+// toolchain's and Cargo's directories are remapped to keep the build machine's paths out of
+// the bundle. Cargo's `trim-paths` would do this but is unstable.
 import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -13,14 +14,29 @@ const rustflags = [
   `--remap-path-prefix=${sysroot}=/rust`,
   `--remap-path-prefix=${cargoHome}=/cargo`
 ]
+// The encoded form keeps paths with spaces in one flag.
+const env = { ...process.env, CARGO_ENCODED_RUSTFLAGS: rustflags.join('\x1f') }
 
 try {
-  execFileSync(
-    'wasm-pack',
-    ['build', 'wasm', '--target', 'bundler', '--release', ...process.argv.slice(2)],
-    // The encoded form keeps paths with spaces in one flag.
-    { stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: rustflags.join('\x1f') } }
-  )
+  for (const module of ['summary', 'placeholders']) {
+    execFileSync(
+      'wasm-pack',
+      [
+        'build',
+        'wasm',
+        '--target',
+        'bundler',
+        '--release',
+        '--out-dir',
+        `pkg/${module}`,
+        '--',
+        '--features',
+        module,
+        ...process.argv.slice(2)
+      ],
+      { stdio: 'inherit', env }
+    )
+  }
 } catch (error) {
   process.exit(error.status ?? 1)
 }

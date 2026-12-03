@@ -1,8 +1,7 @@
-import {
-  knownCivs as wasmKnownCivs,
-  makePlaceholder as wasmMakePlaceholder,
-  parseRecSummary as wasmParseRecSummary
-} from 'replay-packer-wasm'
+import { parseRecSummary as wasmParseRecSummary } from 'replay-packer-wasm-summary'
+
+// The placeholder wasm parses and writes whole recs, so it is loaded when first used
+const placeholderWasm = () => import('replay-packer-wasm-placeholders')
 
 // The parts of aoe2rec's MatchSummary that the packer uses, as plain objects
 export type RecPlayer = {
@@ -58,12 +57,15 @@ export type PlaceholderOptions = {
   seed: number
 }
 
-// A placeholder rec made from a one-chapter base rec; throws if it cannot be made
-export function makePlaceholder(base: Uint8Array, options: PlaceholderOptions): Uint8Array {
-  return wasmMakePlaceholder(base, options)
+// A placeholder rec made from a one-chapter base rec; rejects if it cannot be made
+export async function makePlaceholder(
+  base: Uint8Array,
+  options: PlaceholderOptions
+): Promise<Uint8Array> {
+  return (await placeholderWasm()).makePlaceholder(base, options)
 }
 
 // The civilization ids a placeholder can be given
-export function knownCivs(): number[] {
-  return Array.from(wasmKnownCivs())
+export async function knownCivs(): Promise<number[]> {
+  return Array.from((await placeholderWasm()).knownCivs())
 }

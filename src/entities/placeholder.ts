@@ -94,8 +94,8 @@ export class PlaceholderMaker {
     const recording = editable(base)
     if (recording) {
       try {
-        const options = this.plan(recording, replays)
-        const data = this.build(new Uint8Array(await base.file.arrayBuffer()), options)
+        const options = this.plan(recording, replays, new Set(await knownCivs()))
+        const data = await this.build(new Uint8Array(await base.file.arrayBuffer()), options)
         return new Blob([data as Uint8Array<ArrayBuffer>])
       } catch (error) {
         console.warn('Could not make a placeholder rec, padding one instead', error)
@@ -104,11 +104,13 @@ export class PlaceholderMaker {
     return padBlob(base.file, this.padding(), PLACEHOLDER_TRAILER)
   }
 
-  plan(base: RecSummary, replays: Replay[]): PlaceholderOptions {
+  plan(base: RecSummary, replays: Replay[], known: Set<number>): PlaceholderOptions {
     const civs = base.teams.flatMap((team, teamIndex) =>
       team.players.flatMap((number) => {
         const player = base.players.find((p) => p.number == number)
-        return player ? [{ player: number, civ: this.civ(this.side(player.name, teamIndex)) }] : []
+        return player
+          ? [{ player: number, civ: this.civ(this.side(player.name, teamIndex), known) }]
+          : []
       })
     )
     const gap = MIN_GAP_SECONDS + Math.floor(this.random() * (MAX_GAP_SECONDS - MIN_GAP_SECONDS))
@@ -124,11 +126,10 @@ export class PlaceholderMaker {
     }
   }
 
-  // An unplayed civ of the side's draft picks, else any civ
-  private civ(side: Side): number {
+  // An unplayed civ of the side's draft picks, else any known civ
+  private civ(side: Side, known: Set<number>): number {
     const draft = this.drafts.civs
     const picks = draft ? (side == 'host' ? draft.hostCivs : draft.guestCivs) : []
-    const known = new Set(knownCivs())
     const unplayed = picks.filter(
       (name) => !this.usedCivs[side].has(name) && known.has(civIds[name] ?? -1)
     )
