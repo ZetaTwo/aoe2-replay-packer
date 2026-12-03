@@ -19,6 +19,7 @@ import {
   tournamentSetDefinitions,
   zipFiles
 } from './packer'
+import type { Aoe2CmDraft } from './aoe2cm'
 import { Game, Replay } from './game'
 import { MatchSetDefinition, MatchSetType } from './matchset'
 import {
@@ -440,6 +441,7 @@ describe('replayEntries', () => {
 
 describe('zipFiles', () => {
   const meta = { maps: null, civs: null, player1_score: 2, player2_score: 1 }
+  const noSources = { maps: null, civs: null }
   const placeholder = async (replays: Replay[]) => new Blob([`from ${replays.length}`])
 
   it('packs the replays, placeholders and the metadata', async () => {
@@ -449,6 +451,7 @@ describe('zipFiles', () => {
       'Alice',
       'Bob',
       meta,
+      noSources,
       placeholder
     ))!
 
@@ -459,7 +462,51 @@ describe('zipFiles', () => {
     ])
     expect(files[0]!.content).toBe(replay.file)
     expect(await files[1]!.content.text()).toBe('from 1')
-    expect(JSON.parse(await files[2]!.content.text())).toEqual(meta)
+    expect(JSON.parse(await files[2]!.content.text())).toEqual({
+      ...meta,
+      games: [
+        { game: 1, files: ['Alice_vs_Bob_G1.aoe2record'], dummy: false },
+        { game: 2, files: ['Alice_vs_Bob_G2.aoe2record'], dummy: true }
+      ]
+    })
+  })
+
+  it('lists every file of a game with several replays in the metadata', async () => {
+    const games = [
+      new Game([
+        makeReplay(makeRecording(), 'a.aoe2record'),
+        makeReplay(makeRecording(), 'b.aoe2record')
+      ])
+    ]
+    const files = (await zipFiles(games, 'Alice', 'Bob', meta, noSources, placeholder))!
+    const metadata = JSON.parse(await files.find((f) => f.name == 'metadata.json')!.content.text())
+    expect(metadata.games).toEqual([
+      {
+        game: 1,
+        files: ['Alice_vs_Bob_G1a.aoe2record', 'Alice_vs_Bob_G1b.aoe2record'],
+        dummy: false
+      }
+    ])
+  })
+
+  it('packs the drafts as fetched, when they are loaded', async () => {
+    const replay = makeReplay(makeRecording(), 'a.aoe2record')
+    const mapDraft = { nameHost: 'Alice', anything: { kept: [1, 2] } } as unknown as Aoe2CmDraft
+    const files = (await zipFiles(
+      [new Game([replay])],
+      'Alice',
+      'Bob',
+      meta,
+      { maps: mapDraft, civs: null },
+      placeholder
+    ))!
+
+    expect(files.map((file) => file.name)).toEqual([
+      'Alice_vs_Bob_G1.aoe2record',
+      'metadata.json',
+      'map_draft.json'
+    ])
+    expect(JSON.parse(await files[2]!.content.text())).toEqual(mapDraft)
   })
 
   it('offers every placeholder all the replays', async () => {
@@ -467,7 +514,7 @@ describe('zipFiles', () => {
     const long = makeReplay(makeRecording(), 'long.aoe2record')
     const games = [new Game([short]), new Game([long]), new Game(), new Game()]
     const offered: string[][] = []
-    await zipFiles(games, 'Alice', 'Bob', meta, async (replays) => {
+    await zipFiles(games, 'Alice', 'Bob', meta, noSources, async (replays) => {
       offered.push(replays.map((replay) => replay.file.name))
       return new Blob([])
     })
@@ -479,6 +526,6 @@ describe('zipFiles', () => {
   })
 
   it('returns null without any replay to base the placeholders on', async () => {
-    expect(await zipFiles([new Game()], 'Alice', 'Bob', meta, placeholder)).toBeNull()
+    expect(await zipFiles([new Game()], 'Alice', 'Bob', meta, noSources, placeholder)).toBeNull()
   })
 })

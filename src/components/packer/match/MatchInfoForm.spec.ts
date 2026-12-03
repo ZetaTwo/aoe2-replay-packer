@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import MatchInfoForm from './MatchInfoForm.vue'
 import type { Aoe2CmApi, Aoe2CmDraft, FetchResult } from '@/entities/aoe2cm'
-import type { DraftErrors, Drafts } from '@/entities/gamemeta'
+import type { DraftErrors, Drafts, DraftSources } from '@/entities/gamemeta'
 import { aoe2cmApiKey } from '@/stores/keys'
 import mapDraftJson from '@/entities/__tests__/fixtures/map-draft.json'
 import civDraftJson from '@/entities/__tests__/fixtures/civ-draft.json'
@@ -49,7 +49,7 @@ async function enterDraft(wrapper: Wrapper, field: 'mapDraft' | 'civDraft', valu
 }
 
 function lastMeta(wrapper: Wrapper) {
-  const emitted = wrapper.emitted('updateMeta') as [DraftErrors, Drafts][]
+  const emitted = wrapper.emitted('updateMeta') as [DraftErrors, Drafts, DraftSources][]
   return emitted.at(-1)!
 }
 
@@ -78,6 +78,16 @@ describe('MatchInfoForm', () => {
         'Nomad',
         'Copenhagen'
       ])
+    })
+
+    it('passes on the draft as fetched, for the zip', async () => {
+      const wrapper = mountForm(fakeApi())
+      await enterDraft(wrapper, 'mapDraft', 'zxvoQ')
+      expect(lastMeta(wrapper)[2]).toEqual({ maps: mapDraftJson, civs: null })
+      await enterDraft(wrapper, 'civDraft', 'iFSPX')
+      expect(lastMeta(wrapper)[2]).toEqual({ maps: mapDraftJson, civs: civDraftJson })
+      await enterDraft(wrapper, 'mapDraft', 'unknown')
+      expect(lastMeta(wrapper)[2]).toEqual({ maps: null, civs: civDraftJson })
     })
 
     it('accepts a full draft URL', async () => {
@@ -174,6 +184,7 @@ describe('MatchInfoForm', () => {
       await enterDraft(wrapper, 'mapDraft', '')
       expect(api.getDraft).toHaveBeenCalledTimes(1)
       expect(lastMeta(wrapper)).toEqual([
+        { maps: null, civs: null },
         { maps: null, civs: null },
         { maps: null, civs: null }
       ])

@@ -1,6 +1,6 @@
 import type { Tournament } from 'virtual:tournaments-data'
 import { computeReplayFilename, type Game, type Player, type Replay } from './game'
-import type { DraftErrors, Drafts, ReplayMetadata } from './gamemeta'
+import type { DraftErrors, Drafts, DraftSources, MetadataGame, ReplayMetadata } from './gamemeta'
 import { MatchSetDefinition, MatchSetType } from './matchset'
 import { extractDraftUrl } from './aoe2cm'
 import { type ZipFile } from '@/lib/zip'
@@ -166,8 +166,9 @@ export function downloadDisabledReason(
   return null
 }
 
-// Scores are left out until a game has a winner
-export function replayMetadata(drafts: Drafts, scores: Scores): ReplayMetadata {
+// Scores are left out until a game has a winner. The games are added by zipFiles, which
+// names the files.
+export function replayMetadata(drafts: Drafts, scores: Scores): Omit<ReplayMetadata, 'games'> {
   const hasScores = scores.left > 0 || scores.right > 0
   return {
     ...drafts,
@@ -235,23 +236,48 @@ export function discordMessage({
   ].join('\n')
 }
 
+// `game` counts from 1, like the file names
 export type ReplayEntry =
-  | { kind: 'replay'; filename: string; file: File; replay: Replay }
-  | { kind: 'placeholder'; filename: string }
+  | { kind: 'replay'; game: number; filename: string; file: File; replay: Replay }
+  | { kind: 'placeholder'; game: number; filename: string }
 
 export function replayEntries(games: Game[], player1: string, player2: string): ReplayEntry[] {
   return games.flatMap((game, gameIdx): ReplayEntry[] => {
     if (game.isDummy()) {
       const filename = computeReplayFilename(player1, player2, game, gameIdx, 0)
-      return [{ kind: 'placeholder', filename }]
+      return [{ kind: 'placeholder', game: gameIdx + 1, filename }]
     }
     return game.replays.map((replay, replayIdx) => ({
       kind: 'replay',
+      game: gameIdx + 1,
       filename: computeReplayFilename(player1, player2, game, gameIdx, replayIdx),
       file: replay.file,
       replay
     }))
   })
+}
+
+function metadataGames(entries: ReplayEntry[]): MetadataGame[] {
+  const games: MetadataGame[] = []
+  for (const entry of entries) {
+    const last = games.at(-1)
+    if (last?.game == entry.game) {
+      last.files.push(entry.filename)
+    } else {
+      games.push({ game: entry.game, files: [entry.filename], dummy: entry.kind == 'placeholder' })
+    }
+  }
+  return games
+}
+
+// The names of the draft files in the zip, by draft
+export const DRAFT_FILES: Record<keyof DraftSources, string> = {
+  maps: 'map_draft.json',
+  civs: 'civ_draft.json'
+}
+
+function jsonFile(name: string, value: unknown): ZipFile {
+  return { name, content: new Blob([JSON.stringify(value)], { type: 'application/json' }) }
 }
 
 // Placeholders are made from the real replays (see PlaceholderMaker), so file names and sizes
@@ -260,7 +286,8 @@ export async function zipFiles(
   games: Game[],
   player1: string,
   player2: string,
-  meta: ReplayMetadata,
+  meta: Omit<ReplayMetadata, 'games'>,
+  sources: DraftSources,
   placeholder: (replays: Replay[]) => Promise<Blob>
 ): Promise<ZipFile[] | null> {
   const entries = replayEntries(games, player1, player2)
@@ -276,9 +303,13 @@ export async function zipFiles(
       content: entry.kind == 'replay' ? entry.file : await placeholder(replays)
     })
   }
-  files.push({
-    name: 'metadata.json',
-    content: new Blob([JSON.stringify(meta)], { type: 'application/json' })
-  })
+  const metadata: ReplayMetadata = { ...meta, games: metadataGames(entries) }
+  files.push(jsonFile('metadata.json', metadata))
+  for (const kind of ['maps', 'civs'] as const) {
+    const source = sources[kind]
+    if (source) {
+      files.push(jsonFile(DRAFT_FILES[kind], source))
+    }
+  }
   return files
 }

@@ -17,7 +17,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import BaseAlert from '@/components/common/BaseAlert.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useGamesStore } from '@/stores/games'
-import type { DraftErrors, Drafts } from '@/entities/gamemeta'
+import type { DraftErrors, Drafts, DraftSources } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 
 import { zipFilename } from '@/entities/game'
@@ -59,6 +59,7 @@ const expectedGamesCount = ref<number>(0)
 const mapDraft: Ref<string> = ref('')
 const civDraft: Ref<string> = ref('')
 const meta: Ref<Drafts> = ref({ maps: null, civs: null })
+const draftSources: Ref<DraftSources> = ref({ maps: null, civs: null })
 const metaErrors: Ref<DraftErrors> = ref({ maps: null, civs: null })
 const showResults = ref(true)
 
@@ -124,6 +125,7 @@ async function downloadZip() {
     player1.value,
     player2.value,
     metadata,
+    draftSources.value,
     (replays) => placeholders.placeholder(replays)
   )
   if (!files) {
@@ -149,7 +151,7 @@ const discordMessage = computed(() =>
 // The set length is guessed once per map draft, since every civ draft update resends it
 let mapDraftOfGuess: string | null = null
 
-function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
+function updateMeta(newErrors: DraftErrors, newMeta: Drafts, newSources: DraftSources) {
   const mapDraftMeta = newMeta.maps
   if (
     !props.tournament &&
@@ -161,6 +163,7 @@ function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
   }
 
   meta.value = newMeta
+  draftSources.value = newSources
   metaErrors.value = newErrors
 
   const host = newMeta.maps?.host ?? newMeta.civs?.host
@@ -243,7 +246,12 @@ function updateMeta(newErrors: DraftErrors, newMeta: Drafts) {
   </GameList>
 
   <BaseCard align="center" spacing="top">
-    <ZipPreview :games="gamesStore.games" :player1="player1" :player2="player2" />
+    <ZipPreview
+      :games="gamesStore.games"
+      :player1="player1"
+      :player2="player2"
+      :drafts="draftSources"
+    />
     <BaseButton
       variant="primary"
       size="lg"

@@ -9,7 +9,7 @@ import {
   parseCivDraft,
   parseMapDraft
 } from '@/entities/aoe2cm'
-import type { DraftErrors, Drafts } from '@/entities/gamemeta'
+import type { DraftErrors, Drafts, DraftSources } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 import debounce from 'lodash.debounce'
 import CivIcon from '@/components/common/CivIcon.vue'
@@ -29,10 +29,12 @@ const player2 = defineModel<string>('player2', { required: true })
 const mapsDraftURI = defineModel<string>('mapDraft', { required: true })
 const civDraftURI = defineModel<string>('civDraft', { required: true })
 const emit = defineEmits<{
-  updateMeta: [DraftErrors, Drafts]
+  updateMeta: [DraftErrors, Drafts, DraftSources]
 }>()
 
 const meta: Ref<Drafts> = ref({ maps: null, civs: null })
+// The drafts as fetched, for the zip
+const sources: Ref<DraftSources> = ref({ maps: null, civs: null })
 
 const errors: Ref<DraftErrors> = ref({ maps: null, civs: null })
 // Loading a draft can be retried when aoe2cm.net was unavailable
@@ -44,6 +46,7 @@ const aoe2cmApi = inject(aoe2cmApiKey, fetchAoe2CmApi)
 
 const debouncedFetchMaps = debounce(async () => {
   meta.value.maps = null
+  sources.value.maps = null
   errors.value.maps = null
   retryable.value.maps = false
   const draftId = extractDraftId(mapsDraftURI.value)
@@ -53,7 +56,7 @@ const debouncedFetchMaps = debounce(async () => {
     if (mapsDraftURI.value.length > 0) {
       errors.value.maps = NOT_A_DRAFT_LINK
     }
-    emit('updateMeta', errors.value, meta.value)
+    emit('updateMeta', errors.value, meta.value, sources.value)
     return
   }
 
@@ -65,22 +68,24 @@ const debouncedFetchMaps = debounce(async () => {
   if (!response.ok) {
     errors.value.maps = draftFetchErrorMessage('Map', response.error)
     retryable.value.maps = response.error == 'unavailable'
-    emit('updateMeta', errors.value, meta.value)
+    emit('updateMeta', errors.value, meta.value, sources.value)
     return
   }
   const result = parseMapDraft(draftId, response.value, props.mapPresets)
   if (!result.ok) {
     errors.value.maps = result.error
-    emit('updateMeta', errors.value, meta.value)
+    emit('updateMeta', errors.value, meta.value, sources.value)
     return
   }
 
   meta.value = { maps: result.value, civs: meta.value.civs }
-  emit('updateMeta', errors.value, meta.value)
+  sources.value = { maps: response.value, civs: sources.value.civs }
+  emit('updateMeta', errors.value, meta.value, sources.value)
 }, 300)
 
 const debouncedFetchCivs = debounce(async () => {
   meta.value.civs = null
+  sources.value.civs = null
   errors.value.civs = null
   retryable.value.civs = false
 
@@ -89,7 +94,7 @@ const debouncedFetchCivs = debounce(async () => {
     if (civDraftURI.value.length > 0) {
       errors.value.civs = NOT_A_DRAFT_LINK
     }
-    emit('updateMeta', errors.value, meta.value)
+    emit('updateMeta', errors.value, meta.value, sources.value)
     return
   }
 
@@ -100,19 +105,20 @@ const debouncedFetchCivs = debounce(async () => {
   if (!response.ok) {
     errors.value.civs = draftFetchErrorMessage('Civ', response.error)
     retryable.value.civs = response.error == 'unavailable'
-    emit('updateMeta', errors.value, meta.value)
+    emit('updateMeta', errors.value, meta.value, sources.value)
     return
   }
 
   const result = parseCivDraft(draftId, response.value, props.civPresets)
   if (!result.ok) {
     errors.value.civs = result.error
-    emit('updateMeta', errors.value, meta.value)
+    emit('updateMeta', errors.value, meta.value, sources.value)
     return
   }
 
   meta.value = { maps: meta.value.maps, civs: result.value }
-  emit('updateMeta', errors.value, meta.value)
+  sources.value = { maps: sources.value.maps, civs: response.value }
+  emit('updateMeta', errors.value, meta.value, sources.value)
 }, 300)
 
 watch(mapsDraftURI, debouncedFetchMaps)
