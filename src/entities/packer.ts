@@ -272,8 +272,8 @@ function metadataGames(entries: ReplayEntry[]): MetadataGame[] {
 
 // The names of the draft files in the zip, by draft
 export const DRAFT_FILES: Record<keyof DraftSources, string> = {
-  maps: 'map_draft.json',
-  civs: 'civ_draft.json'
+  maps: 'draft-map.json',
+  civs: 'draft-civ.json'
 }
 
 function jsonFile(name: string, value: unknown): ZipFile {

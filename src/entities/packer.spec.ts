@@ -504,7 +504,7 @@ describe('zipFiles', () => {
     expect(files.map((file) => file.name)).toEqual([
       'Alice_vs_Bob_G1.aoe2record',
       'metadata.json',
-      'map_draft.json'
+      'draft-map.json'
     ])
     expect(JSON.parse(await files[2]!.content.text())).toEqual(mapDraft)
   })

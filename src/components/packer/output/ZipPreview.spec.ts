@@ -22,14 +22,14 @@ describe('ZipPreview', () => {
 
   it('lists the drafts that are loaded', () => {
     const draft = {} as Aoe2CmDraft
-    expect(previewLines([new Game()], { maps: draft, civs: null })).toContain('├──map_draft.json')
+    expect(previewLines([new Game()], { maps: draft, civs: null })).toContain('├──draft-map.json')
     expect(previewLines([new Game()], { maps: draft, civs: draft }).slice(1, 4)).toEqual([
       '├──metadata.json',
-      '├──map_draft.json',
-      '├──civ_draft.json'
+      '├──draft-map.json',
+      '├──draft-civ.json'
     ])
     expect(previewLines([new Game()], { maps: null, civs: null })).not.toContain(
-      '├──map_draft.json'
+      '├──draft-map.json'
     )
   })
 

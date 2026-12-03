@@ -24,7 +24,7 @@ export type Drafts = {
 
 export type DraftErrors = Record<keyof Drafts, string | null>
 
-// The drafts as aoe2cm.net returned them, packed as map_draft.json and civ_draft.json
+// The drafts as aoe2cm.net returned them, packed as draft-map.json and draft-civ.json
 export type DraftSources = Record<keyof Drafts, Aoe2CmDraft | null>
 
 // A game of the set in metadata.json: its files in the zip, and whether it is a placeholder
