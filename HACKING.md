@@ -48,7 +48,9 @@ npm run lint
 
 Recs are parsed, and placeholder recs for unplayed games are made, by the Rust crate in
 `wasm/` (on [aoe2rec](https://github.com/ZetaTwo/aoe2rec) and its `aoe2rec-edit`), built to
-`wasm/pkg` by `pnpm build:wasm` (which `dev`, `build` and `test:unit` run first). It needs
+`wasm/pkg` by `pnpm build:wasm` (which `build` and `test:unit` run first; `dev` runs
+`build:wasm:dev`, whose parse errors show the source of each field). `build-wasm.mjs` runs
+wasm-pack and keeps the build machine's paths out of the wasm. It needs
 Rust with the `wasm32-unknown-unknown` target and `wasm-pack`. aoe2rec is a git dependency
 at a fixed revision (see `wasm/Cargo.toml` for working on both at once).
 
