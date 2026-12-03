@@ -61,5 +61,8 @@ at a fixed revision (see `wasm/Cargo.toml` for working on both at once).
 next to this one (`../aoe2rec`).
 
 A placeholder is one of the set's recs with the drafts' unplayed civs and map, a later time,
-no chat and a size like the set's recs; when that fails, it is the rec padded to a random
-size (`padBlob`). Both end with `DUMMYREC`.
+a size like the set's recs, and one chat message instead of the game's: `DUMMYREC: a
+placeholder for a game that was not played`, in the first tick. It ends with the end marker
+like any rec, because Capture Age reads the duration and leaderboards from the end of the
+file. When it cannot be made, the placeholder is the rec padded to a random size
+(`padBlob`), ending with `DUMMYREC`.

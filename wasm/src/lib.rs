@@ -3,21 +3,23 @@
 //!
 //! A placeholder is a real rec of the set with the civilizations and map of a game that was
 //! not played, a new time and lobby, no chat, and operations removed or repeated to reach a
-//! size like the set's other recs (`aoe2rec-edit`). It keeps the base game's outcome and ends
-//! with [`TRAILER`] after the end marker, which parsers ignore.
+//! size like the set's other recs (`aoe2rec-edit`). It keeps the base game's outcome, and a
+//! chat message early in the game marks it ([`MARKER`]).
 //!
 //! The app loads the summaries when it starts and the placeholders only when it makes them,
 //! so each is its own wasm module: the `summary` and `placeholders` features choose which
 //! functions a build exports (`build-wasm.mjs` builds both).
 
 use aoe2rec::summary::MatchSummary;
-use aoe2rec::Savegame;
+use aoe2rec::{ChatOperation, ChatText, Operation, Savegame};
 use aoe2rec_edit::{Map, Rng};
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
 
-/// Marks a placeholder rec: the last bytes of the file, after the end marker.
-pub const TRAILER: &[u8] = b"DUMMYREC";
+/// Marks a placeholder rec: the start of its only chat message, after the first tick. Not a
+/// trailer: Capture Age finds the duration and leaderboards from the end of the file, so the
+/// end marker has to stay last.
+pub const MARKER: &str = "DUMMYREC";
 
 /// The match summary of a rec.
 #[cfg_attr(feature = "summary", wasm_bindgen(js_name = parseRecSummary))]
@@ -94,15 +96,37 @@ pub fn make_placeholder(base: &[u8], options: &PlaceholderOptions) -> Result<Vec
         random_guid(session_id.try_into().unwrap()),
     );
     aoe2rec_edit::remove_chat(&mut save);
+    add_marker(&mut save)?;
 
     let size = save.to_bytes().map_err(|err| err.to_string())?.len() as u64;
     let operations = aoe2rec_edit::operations_size(&save).map_err(|err| err.to_string())?;
-    let rest = size - operations + TRAILER.len() as u64;
-    let target = options.target_size.saturating_sub(rest).max(1);
+    let target = options.target_size.saturating_sub(size - operations).max(1);
     aoe2rec_edit::resize_operations(&mut save, target, &mut rng).map_err(|err| err.to_string())?;
-    let mut data = save.to_bytes().map_err(|err| err.to_string())?;
-    data.extend_from_slice(TRAILER);
-    Ok(data)
+    save.to_bytes().map_err(|err| err.to_string())
+}
+
+/// Adds the [`MARKER`] chat after the first sync, from the first lobby player, shaped like the
+/// game's chat. The resize keeps it: it never touches the operations before the first
+/// checkpoint.
+fn add_marker(save: &mut Savegame) -> Result<(), String> {
+    let player = save
+        .players()
+        .first()
+        .map_or(1, |info| info.world_player_array_index_including_gaia);
+    let text = format!(
+        r#"{{"player":{player},"channel":0,"message":"{MARKER}: a placeholder for a game that was not played","tauntNumber":-1,"messageAGP":"","destinationMap":1020}}"#
+    );
+    let operations = &mut save.chapters[0].operations;
+    let first_sync = operations
+        .iter()
+        .position(|operation| matches!(operation, Operation::Sync { .. }))
+        .ok_or("no sync to put the marker after")?;
+    let chat = ChatOperation {
+        channel: -1,
+        text: ChatText::from(text),
+    };
+    operations.insert(first_sync + 1, Operation::Chat(chat));
+    Ok(())
 }
 
 /// Random bytes as a version 4 GUID, like the lobby ids the game saves (stored with the first

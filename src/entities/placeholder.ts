@@ -13,7 +13,8 @@ import { mapNames } from './maps'
 
 export type Random = () => number
 
-// The trailer that marks a placeholder rec, after the end marker or the padding
+// The trailer that marks a padded placeholder, after the padding (an edited one has a
+// DUMMYREC chat message instead)
 export const PLACEHOLDER_TRAILER = 'DUMMYREC'
 
 const BUILTIN_MAP_FILE = 'NONE:NONE:::false'
