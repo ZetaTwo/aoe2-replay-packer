@@ -33,3 +33,9 @@ verbose-errors = ["aoe2rec/verbose-errors"]
 opt-level = "s"
 lto = "thin"
 codegen-units = 1
+
+# The placeholder module, loaded when the first placeholder is made: "z" is 17% smaller
+# gzipped than "s" for 12% slower placeholders.
+[profile.release-placeholders]
+inherits = "release"
+opt-level = "z"

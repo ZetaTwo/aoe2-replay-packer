@@ -1,5 +1,5 @@
 // Builds wasm/ with wasm-pack into its two modules, wasm/pkg/summary and
-// wasm/pkg/placeholders (see the crate's features); arguments go to cargo, e.g.
+// wasm/pkg/placeholders (see the crate's features and profiles); arguments go to cargo, e.g.
 // `--features verbose-errors`. Panic and parse-error locations name source files, so the
 // toolchain's and Cargo's directories are remapped to keep the build machine's paths out of
 // the bundle. Cargo's `trim-paths` would do this but is unstable.
@@ -26,7 +26,8 @@ try {
         'wasm',
         '--target',
         'bundler',
-        '--release',
+        '--profile',
+        module == 'placeholders' ? 'release-placeholders' : 'release',
         '--out-dir',
         `pkg/${module}`,
         '--',
