@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { format } from 'date-fns'
+import { lightFormat } from 'date-fns'
 import { UTCDate } from '@date-fns/utc'
 import GameOrderControls from './GameOrderControls.vue'
 import GameActions from './GameActions.vue'
@@ -74,7 +74,7 @@ function moveGameReplay(replayId: number, targetGame: number) {
     <h4 :class="$style.subtitle">{{ props.game.mapName }}</h4>
     <p v-if="props.game.date" :class="$style.muted">
       Played <RelativeDate :date="props.game.date" /> and lasted
-      {{ format(new UTCDate(props.game.duration), 'HH:mm:ss') }}
+      {{ lightFormat(new UTCDate(props.game.duration), 'HH:mm:ss') }}
     </p>
     <p v-if="props.game.replays.length > 1" :class="$style.muted">
       Game was restored {{ props.game.replays.length - 1 }} time{{

@@ -4,7 +4,7 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import GameTeam from './GameTeam.vue'
 import RelativeDate from '@/components/common/RelativeDate.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import { format } from 'date-fns'
+import { lightFormat } from 'date-fns'
 import { UTCDate } from '@date-fns/utc'
 
 const props = defineProps<{
@@ -102,7 +102,7 @@ function onKeydown(event: KeyboardEvent) {
               />
               <p>
                 Played on {{ replayInfo.mapName }} <RelativeDate :date="replayInfo.date" /> and was
-                {{ format(new UTCDate(replayInfo.duration), 'HH:mm:ss') }} long.
+                {{ lightFormat(new UTCDate(replayInfo.duration), 'HH:mm:ss') }} long.
               </p>
             </div>
             <div>
