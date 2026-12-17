@@ -1,10 +1,35 @@
-import unidecode from 'unidecode'
+import { shallowRef } from 'vue'
 import { logn, toBase26 } from '../lib/maths'
 import { mapNames } from './maps'
 import { civNames } from './civs'
 import type { RecSummary } from '../lib/recording'
 
-const UNICODE_NORMALIZATION = false // Setting this to true doubles the code size
+// NFKD, dropping what is left over, handles accents, fullwidth and styled letters. Names with
+// other letters (other scripts, or letters like ø and ł) are transliterated by unidecode, whose
+// tables are large: main.ts loads it in the background, and a name that needs it before then
+// is updated when it arrives.
+const unidecode = shallowRef<(text: string) => string>()
+let unidecodeLoading: Promise<void> | undefined
+
+export function loadUnidecode() {
+  unidecodeLoading ??= import('unidecode').then(
+    (module) => void (unidecode.value = module.default),
+    (error) => console.error('Failed to load unidecode', error)
+  )
+  return unidecodeLoading
+}
+
+function toAscii(name: string) {
+  const decomposed = name.normalize('NFKD')
+  // Letters that are not ASCII
+  if (/[^\p{ASCII}\P{L}]/u.test(decomposed)) {
+    void loadUnidecode()
+    if (unidecode.value) {
+      return unidecode.value(name.normalize('NFKC'))
+    }
+  }
+  return decomposed.replace(/[^\x00-\x7F]/g, '')
+}
 
 let gameCounter = 0
 let replayCounter = 0
@@ -228,9 +253,7 @@ export class Replay {
 export type DummyReplay = { played_at: number; dummy: true }
 
 export function normalizePlayerName(playerName: string, defaultName: string) {
-  const asciiName = UNICODE_NORMALIZATION
-    ? unidecode(playerName)
-    : playerName.replace(/[^\x00-\x7F]/g, '')
+  const asciiName = toAscii(playerName)
 
   const noWhitespaceName = asciiName.replace(/\s/g, '')
 

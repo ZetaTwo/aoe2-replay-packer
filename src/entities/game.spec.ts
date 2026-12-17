@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { computed } from 'vue'
 import {
+  loadUnidecode,
   normalizePlayerName,
   matchName,
   zipFilename,
@@ -94,6 +96,29 @@ describe('normalizePlayerName', () => {
 describe('normalizePlayerName', () => {
   it('uses default name if result is empty', () => {
     expect(normalizePlayerName('<>:"/\\', 'DefaultName')).toBe('DefaultName')
+  })
+  it('decomposes accented, fullwidth and styled letters', () => {
+    expect(normalizePlayerName('José', 'P')).toBe('Jose')
+    expect(normalizePlayerName('ＴａｔｏＨ', 'P')).toBe('TatoH')
+    expect(normalizePlayerName('𝓗𝓮𝓻𝓪', 'P')).toBe('Hera')
+  })
+  it('drops symbols', () => {
+    expect(normalizePlayerName('★Sky★', 'P')).toBe('Sky')
+  })
+  it('transliterates other letters once unidecode is loaded', async () => {
+    await loadUnidecode()
+    expect(normalizePlayerName('Łukasz', 'P')).toBe('Lukasz')
+    expect(normalizePlayerName('Мишка', 'P')).toBe('Mishka')
+    expect(normalizePlayerName('がっこう', 'P')).toBe('gatukou')
+    expect(normalizePlayerName('李小龙', 'P')).toBe('LiXiaoLong')
+  })
+  it('updates names when unidecode arrives', async () => {
+    vi.resetModules()
+    const game = await import('./game')
+    const name = computed(() => game.zipFilename('Мишка', 'Søren'))
+    expect(name.value).toBe('Player1_vs_Sren.zip')
+    await game.loadUnidecode()
+    expect(name.value).toBe('Mishka_vs_Soren.zip')
   })
 })
 

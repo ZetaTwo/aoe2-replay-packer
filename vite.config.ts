@@ -43,15 +43,6 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
         spoilers: resolve(import.meta.dirname, 'spoilers.html')
-      },
-      output: {
-        manualChunks: (id) => {
-          if (id.includes('node_modules')) {
-            if (id.includes('unidecode')) {
-              return 'vendor_unidecode'
-            }
-          }
-        }
       }
     }
   },

@@ -5,6 +5,7 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import { loadRecParser } from './lib/recording'
 import { loadZip } from './lib/zip'
+import { loadUnidecode } from './entities/game'
 
 const app = createApp(App)
 
@@ -18,6 +19,7 @@ window.addEventListener(
   () => {
     void loadRecParser()
     void loadZip()
+    void loadUnidecode()
   },
   { once: true }
 )

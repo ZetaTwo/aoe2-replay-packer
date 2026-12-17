@@ -20,7 +20,7 @@ import { useGamesStore } from '@/stores/games'
 import type { DraftErrors, Drafts, DraftSources } from '@/entities/gamemeta'
 import { MatchSetType } from '@/entities/matchset'
 
-import { zipFilename } from '@/entities/game'
+import { loadUnidecode, zipFilename } from '@/entities/game'
 import { PlaceholderMaker } from '@/entities/placeholder'
 import { generateZip } from '@/lib/zip'
 import {
@@ -118,6 +118,8 @@ function setExpectedGamesCount(count: number) {
 }
 
 async function downloadZip() {
+  // So the file names have the transliterated player names
+  await loadUnidecode()
   const metadata = replayMetadata(meta.value, scores.value)
   const placeholders = new PlaceholderMaker(gamesStore.games, meta.value)
   const files = await zipFiles(
