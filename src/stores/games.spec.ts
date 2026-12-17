@@ -1,6 +1,6 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { parseRecSummary, type RecSummary } from '@/lib/recording'
+import { loadRecParser, parseRecSummary, type RecSummary } from '@/lib/recording'
 import { extractRecordings } from '@/lib/archive'
 import { useGamesStore } from './games'
 import { dummyWinner } from '@/entities/game'
@@ -15,9 +15,13 @@ import {
   recFile
 } from '@/entities/__tests__/recordings'
 
-vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({
+  loadRecParser: vi.fn(async () => {}),
+  parseRecSummary: vi.fn()
+}))
 vi.mock('@/lib/archive', () => ({ extractRecordings: vi.fn() }))
 
+const loadParserMock = vi.mocked(loadRecParser)
 const parseMock = vi.mocked(parseRecSummary)
 const extractMock = vi.mocked(extractRecordings)
 
@@ -60,6 +64,14 @@ describe('games store', () => {
       await store.addRec(recFile('broken.aoe2record', 1700000000000))
       expect(store.games[0]?.isUnparseable()).toBe(true)
       expect(store.games[0]?.date).toEqual(new Date(1700000000000))
+    })
+
+    it('adds an unparseable recording when the parser fails to load', async () => {
+      loadParserMock.mockRejectedValueOnce(new Error('Failed to fetch'))
+      mockParsing(parseMock, 'unparseable')
+      const store = useGamesStore()
+      await store.addRec(recFile('game.aoe2record'))
+      expect(store.games[0]?.isUnparseable()).toBe(true)
     })
   })
 

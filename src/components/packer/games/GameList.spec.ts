@@ -7,7 +7,7 @@ import { Game } from '@/entities/game'
 import { useGamesStore } from '@/stores/games'
 import { ALICE, BOB, CAROL, DAVE, playedGame } from '@/entities/__tests__/recordings'
 
-vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({ loadRecParser: async () => {}, parseRecSummary: vi.fn() }))
 
 const matchAB = () => playedGame(ALICE, BOB)
 const matchCD = () => playedGame(CAROL, DAVE)

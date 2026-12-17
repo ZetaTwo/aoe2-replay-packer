@@ -8,7 +8,7 @@ import BaseDropzone from '@/components/common/BaseDropzone.vue'
 import { useGamesStore } from '@/stores/games'
 import { makeRecording, recFile } from '@/entities/__tests__/recordings'
 
-vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({ loadRecParser: async () => {}, parseRecSummary: vi.fn() }))
 
 describe('ReplayDropzone', () => {
   beforeEach(() => {

@@ -1,4 +1,5 @@
-import { parseRecSummary as wasmParseRecSummary } from 'replay-packer-wasm-summary'
+// The summary wasm, loaded in the background when the app starts (see loadRecParser)
+let summaryWasm: typeof import('replay-packer-wasm-summary') | undefined
 
 // The placeholder wasm parses and writes whole recs, so it is loaded when first used
 const placeholderWasm = () => import('replay-packer-wasm-placeholders')
@@ -37,8 +38,17 @@ export type RecSummary = {
   teams: RecTeam[]
 }
 
+// Loads the summary wasm, which parseRecSummary needs
+export async function loadRecParser() {
+  summaryWasm ??= await import('replay-packer-wasm-summary')
+}
+
+// Throws if loadRecParser has not finished
 export function parseRecSummary(data: Uint8Array): RecSummary {
-  const summary = wasmParseRecSummary(data)
+  if (!summaryWasm) {
+    throw new Error('The rec parser is not loaded')
+  }
+  const summary = summaryWasm.parseRecSummary(data)
   try {
     return summary.toJSON() as RecSummary
   } finally {

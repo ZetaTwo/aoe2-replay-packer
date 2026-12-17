@@ -17,7 +17,7 @@ import {
   playedGame
 } from '@/entities/__tests__/recordings'
 
-vi.mock('@/lib/recording', () => ({ parseRecSummary: vi.fn() }))
+vi.mock('@/lib/recording', () => ({ loadRecParser: async () => {}, parseRecSummary: vi.fn() }))
 
 // The draft fixtures are hosted by Benanji against Wean Dinchester
 const mapDraft = mapDraftJson as unknown as Aoe2CmDraft

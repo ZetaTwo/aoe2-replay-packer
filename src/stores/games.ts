@@ -1,6 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import { defineStore } from 'pinia'
-import { parseRecSummary, type RecSummary } from '@/lib/recording'
+import { loadRecParser, parseRecSummary, type RecSummary } from '@/lib/recording'
 import { Game, Replay, type DummyReplay } from '@/entities/game'
 import { extractRecordings } from '@/lib/archive'
 import { sha256 } from '@/lib/hash'
@@ -13,7 +13,11 @@ export const useGamesStore = defineStore('games', () => {
 
   async function addRec(file: File) {
     const contents = await file.arrayBuffer()
-    const contentHash = await sha256(contents)
+    // A parser that fails to load makes the rec unparseable, like any parse error
+    const [contentHash] = await Promise.all([
+      sha256(contents),
+      loadRecParser().catch((error) => console.error('Failed to load the rec parser', error))
+    ])
     // No awaits from here on, so files added in parallel can't both pass the duplicate check
     const isDuplicate = games.value.some((game) =>
       game.replays.some((replay) => replay.contentHash == contentHash)
