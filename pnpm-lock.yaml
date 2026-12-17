@@ -17,6 +17,12 @@ importers:
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
+      file-saver:
+        specifier: ^2.0.5
+        version: 2.0.5
+      jszip:
+        specifier: ^3.10.2
+        version: 3.10.2
       libarchive.js:
         specifier: ^2.0.2
         version: 2.0.2
@@ -87,18 +93,12 @@ importers:
       eslint-plugin-vue:
         specifier: ^10.12.0
         version: 10.12.0(@typescript-eslint/parser@8.72.1(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3))(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))(vue-eslint-parser@10.4.2(eslint@10.14.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0))
-      file-saver:
-        specifier: ^2.0.5
-        version: 2.0.5
       jiti:
         specifier: ^2.7.0
         version: 2.7.0
       jsdom:
         specifier: ^31.0.0
         version: 31.0.0
-      jszip:
-        specifier: ^3.10.2
-        version: 3.10.2
       npm-run-all2:
         specifier: ^9.0.4
         version: 9.0.4
