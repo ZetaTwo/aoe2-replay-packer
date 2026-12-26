@@ -125,7 +125,7 @@ fn add_marker(save: &mut Savegame) -> Result<(), String> {
         channel: -1,
         text: ChatText::from(text),
     };
-    operations.insert(first_sync + 1, Operation::Chat(chat));
+    operations.insert(first_sync + 1, Operation::Chat(Box::new(chat)));
     Ok(())
 }
 
