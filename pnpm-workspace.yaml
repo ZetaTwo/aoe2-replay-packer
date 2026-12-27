@@ -3,3 +3,8 @@ allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
   - aoe2rec-js
+# Patched versions of transitive dev dependencies (@vue/test-utils > js-beautify > glob/minimatch)
+# until js-beautify moves up itself. Drop each once `pnpm why <name>` shows it's no longer needed.
+overrides:
+  glob@>=9 <14.0.2: ^14.0.2
+  minimatch@>=7 <11.0.1: ^11.0.1
