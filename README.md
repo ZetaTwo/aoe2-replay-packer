@@ -1,6 +1,6 @@
 # AoE2 Replay Packer
 
-[![Build](https://github.com/ZetaTwo/aoe2replaypacker/actions/workflows/build-commits.yaml/badge.svg)](https://github.com/ZetaTwo/aoe2replaypacker/actions/workflows/build-commits.yaml)
+[![CI](https://github.com/ZetaTwo/aoe2-replay-packer/actions/workflows/ci.yml/badge.svg)](https://github.com/ZetaTwo/aoe2-replay-packer/actions/workflows/ci.yml)
 
 ## Data sources
 

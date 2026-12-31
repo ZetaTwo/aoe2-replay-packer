@@ -1,12 +1,27 @@
-name: Build
+# Builds, lints and tests every pull request and push to main or beta, and once a month so breakage
+# from the outside (toolchain, runner) shows up. Pushes then call deploy.yml, the only part that may
+# write anything.
+name: CI
 
 on:
-  - push
-  - pull_request
+  push:
+    branches: [main, beta]
+  pull_request:
+  schedule:
+    - cron: "17 4 15 * *"
+  workflow_dispatch:
+
+# Only pull request runs are cancelled: a deployment in progress should complete.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build
+    name: Build and test
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -31,6 +46,11 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
 
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wasm
+
       - name: Setup wasm-pack
         id: setup-wasm-pack
         uses: taiki-e/install-action@v2
@@ -43,9 +63,12 @@ jobs:
 
       - name: Build site
         id: build
-        #env:
-        #  BASE_URL: '${{ steps.pages.outputs.base_url }}'
         run: pnpm run build
+
+      # In the same job, to reuse the compiled WebAssembly.
+      - name: Run tests
+        id: test
+        run: pnpm run test:unit
 
   lint:
     name: Lint
@@ -75,40 +98,11 @@ jobs:
         id: lint
         run: pnpm run lint
 
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        id: checkout
-        uses: actions/checkout@v6
-
-      - name: Setup NodeJS
-        id: setup-node
-        uses: actions/setup-node@v6
-
-      - name: Setup pnpm
-        id: setup-pnpm
-        uses: pnpm/action-setup@v5
-        with:
-          version: 10
-
-      - name: Setup Rust
-        id: setup-rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-
-      - name: Setup wasm-pack
-        id: setup-wasm-pack
-        uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-pack
-
-      - name: Install dependencies
-        id: install-dependencies
-        run: pnpm install
-
-      - name: Run tests
-        id: test
-        run: pnpm run test:unit
+  deploy:
+    if: github.event_name == 'push'
+    needs: [build, lint]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
