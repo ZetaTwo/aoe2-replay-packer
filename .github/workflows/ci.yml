@@ -98,6 +98,21 @@ jobs:
         id: lint
         run: pnpm run lint
 
+  # Known vulnerabilities in the dependencies. Not needed by `deploy`: a new advisory mustn't hold up an
+  # unrelated fix.
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit -f wasm/Cargo.lock
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 10
+      - run: pnpm audit
+
   deploy:
     if: github.event_name == 'push'
     needs: [build, lint]
